@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Delivery Partner Profile — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-6">
+      <div class="feastly-card p-4">
+        <h2 class="fw-bold mb-4">Delivery Partner Profile</h2>
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3"><label class="form-label small text-secondary">Full Name</label><input type="text" name="full_name" class="form-control" value="{{ current_user.full_name }}" required></div>
+          <div class="mb-3"><label class="form-label small text-secondary">Phone Number</label><input type="text" name="phone" class="form-control" value="{{ current_user.phone or '' }}" required></div>
+          <div class="mb-3"><label class="form-label small text-secondary">Vehicle Type</label><input type="text" name="vehicle_type" class="form-control" value="{{ partner.vehicle_type }}" required></div>
+          <div class="mb-3"><label class="form-label small text-secondary">Vehicle Registration Number</label><input type="text" name="vehicle_number" class="form-control" value="{{ partner.vehicle_number }}" required></div>
+          <div class="mb-3"><label class="form-label small text-secondary">Driving License Number</label><input type="text" name="license_number" class="form-control" value="{{ partner.license_number }}" required></div>
+          <div class="mb-4"><label class="form-label small text-secondary">Operating City</label><input type="text" name="city" class="form-control" value="{{ partner.city }}" required></div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-flame flex-grow-1">Save Profile</button>
+            <a href="{{ url_for('delivery.dashboard') }}" class="btn btn-outline-secondary text-white">Back</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

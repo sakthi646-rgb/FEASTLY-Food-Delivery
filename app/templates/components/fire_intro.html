@@ -1,0 +1,102 @@
+{# Reusable 6-second Cinematic Fire Logo Formation Intro Template #}
+<template id="feastly-intro-template">
+  <div id="feastly-intro-overlay" role="dialog" aria-modal="true" aria-label="FEASTLY Brand Fire Introduction">
+    <canvas id="feastly-intro-webgl" aria-hidden="true"></canvas>
+
+    <div class="intro-fallback-vfx" aria-hidden="true">
+      <div class="intro-fallback-smoke"></div>
+      <div class="intro-fallback-flames"></div>
+    </div>
+
+    <canvas id="feastly-intro-particles" aria-hidden="true"></canvas>
+
+    <div class="intro-stage">
+      <!-- Scalable SVG Logo: Outer Ring, Central Flame, Horizontal Baseline -->
+      <div class="intro-logo-wrap" id="intro-logo-wrap">
+        <div class="intro-logo-aura" id="intro-logo-aura" aria-hidden="true"></div>
+        <svg id="intro-logo-svg" class="intro-logo-svg" viewBox="0 0 200 200" fill="none" role="img" aria-label="FEASTLY Flame Emblem">
+          <defs>
+            <linearGradient id="feastlyRingGrad" x1="25" y1="15" x2="175" y2="185" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFF3DC"/>
+              <stop offset="28%" stop-color="#FFD580"/>
+              <stop offset="62%" stop-color="#FFB300"/>
+              <stop offset="100%" stop-color="#FF5900"/>
+            </linearGradient>
+            <linearGradient id="feastlyFlameGrad" x1="100" y1="28" x2="100" y2="148" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFF3DC"/>
+              <stop offset="24%" stop-color="#FFD580"/>
+              <stop offset="56%" stop-color="#FF5900"/>
+              <stop offset="88%" stop-color="#FF2500"/>
+              <stop offset="100%" stop-color="#A00012"/>
+            </linearGradient>
+            <linearGradient id="feastlyLineGrad" x1="44" y1="154" x2="156" y2="154" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FF5900"/>
+              <stop offset="50%" stop-color="#FFD580"/>
+              <stop offset="100%" stop-color="#FF5900"/>
+            </linearGradient>
+          </defs>
+
+          <circle id="intro-logo-backing" cx="100" cy="100" r="90" fill="#050505" fill-opacity="0.72"/>
+
+          <circle
+            id="intro-logo-ring"
+            cx="100"
+            cy="100"
+            r="90"
+            stroke="url(#feastlyRingGrad)"
+            stroke-width="6.5"
+            stroke-linecap="round"
+            transform="rotate(-90 100 100)"
+          />
+
+          <path
+            id="intro-logo-flame-outer"
+            d="M105 32C105 32 142 62 142 97C142 122 123 141 100 141C77 141 58 122 58 97C58 80 67 66 78 56C78 69 86 76 93 76C88 61 96 43 105 32Z"
+            stroke="url(#feastlyRingGrad)"
+            stroke-width="3"
+            stroke-linejoin="round"
+            fill="url(#feastlyFlameGrad)"
+            fill-opacity="0"
+          />
+
+          <path
+            id="intro-logo-flame-inner"
+            d="M81 110C81 97 91 88 100 81C109 88 119 97 119 110C119 121 110.5 129.5 100 129.5C89.5 129.5 81 121 81 110Z"
+            fill="#050505"
+            fill-opacity="0"
+          />
+
+          <line
+            id="intro-logo-baseline"
+            x1="48"
+            y1="154"
+            x2="152"
+            y2="154"
+            stroke="url(#feastlyLineGrad)"
+            stroke-width="7"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
+
+      <!-- Progressive Burning-Edge Title Reveal -->
+      <div class="intro-brand-title" id="intro-brand-title" aria-label="FEASTLY">
+        <span class="intro-letter">F</span><span class="intro-letter">E</span><span class="intro-letter">A</span><span class="intro-letter">S</span><span class="intro-letter">T</span><span class="intro-letter">L</span><span class="intro-letter">Y</span>
+        <span class="intro-title-sheen" id="intro-title-sheen" aria-hidden="true"></span>
+      </div>
+
+      <!-- Tagline with Glowing Golden Side Lines -->
+      <div class="intro-tagline-row" id="intro-tagline-row">
+        <span class="intro-tagline-line left" aria-hidden="true"></span>
+        <div class="intro-tagline">Cravings Delivered.</div>
+        <span class="intro-tagline-line right" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <!-- Bottom-Right Skip Intro Pill Button -->
+    <button type="button" id="intro-skip-btn" class="intro-skip-btn" aria-label="Skip cinematic introduction">
+      <span>Skip Intro</span>
+      <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+    </button>
+  </div>
+</template>

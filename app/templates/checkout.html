@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% block title %}Checkout — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h1 class="fw-bold mb-4"><i class="bi bi-shield-lock-fill text-warning me-2"></i>Secure Checkout</h1>
+
+  <form method="post" action="{{ url_for('customer.checkout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-4">
+      <!-- Left Column: Delivery Address & Payment Method -->
+      <div class="col-lg-7">
+        <div class="feastly-card p-4 mb-4">
+          <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill text-warning me-2"></i>1. Delivery Address</h5>
+          {% if addresses %}
+            <div class="d-grid gap-2 mb-3">
+              {% for addr in addresses %}
+              <label class="p-3 surface-inset d-flex gap-3 align-items-start" style="cursor:pointer;">
+                <input class="form-check-input mt-1 addr-radio" type="radio" name="address_id" value="{{ addr.id }}" {% if addr.is_default or loop.first %}checked{% endif %}>
+                <div>
+                  <div class="fw-bold text-white">{{ addr.label }} &middot; {{ addr.recipient_name }}</div>
+                  <div class="small text-secondary">{{ addr.formatted() }}</div>
+                  <div class="small text-warning mt-1"><i class="bi bi-telephone me-1"></i>{{ addr.phone }}</div>
+                </div>
+              </label>
+              {% endfor %}
+              <label class="p-3 surface-inset d-flex gap-3 align-items-center" style="cursor:pointer;">
+                <input class="form-check-input addr-radio" type="radio" name="address_id" value="new" id="newAddrRadio">
+                <span class="fw-semibold text-warning"><i class="bi bi-plus-circle me-1"></i>Add a New Delivery Address</span>
+              </label>
+            </div>
+          {% else %}
+            <input type="hidden" name="address_id" value="new">
+          {% endif %}
+
+          <div id="newAddressFields" class="{% if addresses %}d-none{% endif %} border-top border-secondary pt-3 mt-3">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label small text-secondary">Label</label>
+                <select name="label" class="form-select">
+                  <option value="Home">Home</option>
+                  <option value="Work">Work</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small text-secondary">Recipient Name</label>
+                <input type="text" name="recipient_name" class="form-control" value="{{ current_user.full_name }}">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small text-secondary">Phone Number</label>
+                <input type="text" name="phone" class="form-control" value="{{ current_user.phone or '' }}">
+              </div>
+              <div class="col-12">
+                <label class="form-label small text-secondary">Flat / House No. &amp; Street</label>
+                <input type="text" name="address_line1" class="form-control" placeholder="e.g. 42 Habibullah Road, Flat 3B">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small text-secondary">Landmark (Optional)</label>
+                <input type="text" name="landmark" class="form-control" placeholder="Near Metro Station">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small text-secondary">City</label>
+                <input type="text" name="city" class="form-control" value="Chennai">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small text-secondary">State</label>
+                <input type="text" name="state" class="form-control" value="Tamil Nadu">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small text-secondary">PIN Code</label>
+                <input type="text" name="postal_code" class="form-control" placeholder="600017">
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3 mt-2">
+            <div class="col-md-6">
+              <label class="form-label small text-secondary">Contact Number for Delivery</label>
+              <input type="text" name="contact_phone" class="form-control" value="{{ current_user.phone or '' }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small text-secondary">Delivery Instructions</label>
+              <input type="text" name="delivery_instructions" class="form-control" placeholder="e.g. Leave at security gate, call on arrival">
+            </div>
+          </div>
+        </div>
+
+        <div class="feastly-card p-4">
+          <h5 class="fw-bold mb-3"><i class="bi bi-credit-card-fill text-warning me-2"></i>2. Payment Method</h5>
+          <div class="d-grid gap-3">
+            <label class="p-3 surface-inset d-flex align-items-center justify-content-between" style="cursor:pointer;">
+              <div class="d-flex align-items-center gap-3">
+                <input class="form-check-input" type="radio" name="payment_method" value="cod" checked>
+                <div>
+                  <div class="fw-bold text-white">Cash on Delivery (COD)</div>
+                  <div class="small text-secondary">Pay cash or UPI directly to the delivery partner upon arrival.</div>
+                </div>
+              </div>
+              <i class="bi bi-cash-stack fs-4 text-success"></i>
+            </label>
+
+            <label class="p-3 surface-inset d-flex align-items-center justify-content-between {% if not razorpay_enabled %}opacity-50{% endif %}" style="cursor:{% if razorpay_enabled %}pointer{% else %}not-allowed{% endif %};">
+              <div class="d-flex align-items-center gap-3">
+                <input class="form-check-input" type="radio" name="payment_method" value="razorpay" {% if not razorpay_enabled %}disabled{% endif %}>
+                <div>
+                  <div class="fw-bold text-white">Razorpay Online Payment (Test Mode)</div>
+                  {% if razorpay_enabled %}
+                    <div class="small text-secondary">UPI, Cards, Netbanking &amp; Wallets secured with server signature verification.</div>
+                  {% else %}
+                    <div class="small text-warning">Online payment unavailable (RAZORPAY_KEY_ID / SECRET not configured in .env). Cash on Delivery remains active.</div>
+                  {% endif %}
+                </div>
+              </div>
+              <i class="bi bi-credit-card-2-front fs-4 text-warning"></i>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Order Summary -->
+      <div class="col-lg-5">
+        <div class="feastly-card p-4">
+          <h5 class="fw-bold mb-1">Order Summary</h5>
+          <div class="small text-warning mb-3">{{ cart.restaurant.name }} &middot; Est. {{ cart.restaurant.estimated_delivery_mins }} mins</div>
+
+          <div class="mb-3 border-bottom border-secondary border-opacity-25 pb-3">
+            {% for ci in cart.items %}
+              <div class="d-flex justify-content-between small mb-2">
+                <span>{{ ci.quantity }} &times; {{ ci.menu_item.name }}</span>
+                <span class="text-white fw-semibold">₹{{ '%.2f'|format(ci.line_total()) }}</span>
+              </div>
+            {% endfor %}
+          </div>
+
+          <div class="d-flex justify-content-between small text-secondary mb-2">
+            <span>Subtotal</span><span class="text-white">₹{{ '%.2f'|format(totals.subtotal) }}</span>
+          </div>
+          {% if totals.discount_amount > 0 %}
+          <div class="d-flex justify-content-between small text-success mb-2">
+            <span>Coupon ({{ totals.coupon_code }})</span><span>-₹{{ '%.2f'|format(totals.discount_amount) }}</span>
+          </div>
+          {% endif %}
+          <div class="d-flex justify-content-between small text-secondary mb-2">
+            <span>Delivery Fee</span><span class="text-white">₹{{ '%.2f'|format(totals.delivery_fee) }}</span>
+          </div>
+          <div class="d-flex justify-content-between small text-secondary mb-2">
+            <span>Taxes (5% GST)</span><span class="text-white">₹{{ '%.2f'|format(totals.tax_amount) }}</span>
+          </div>
+          <div class="d-flex justify-content-between small text-secondary mb-3">
+            <span>Platform Fee</span><span class="text-white">₹{{ '%.2f'|format(totals.platform_fee) }}</span>
+          </div>
+          <hr class="border-secondary">
+          <div class="d-flex justify-content-between fs-4 fw-bold mb-4">
+            <span>Total Payable</span><span class="text-warning">₹{{ '%.2f'|format(totals.total_amount) }}</span>
+          </div>
+
+          <button type="submit" class="btn btn-flame w-100 py-3 fs-6">
+            <i class="bi bi-check2-circle me-2"></i>Place Order &middot; ₹{{ '%.2f'|format(totals.total_amount) }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  const radios = document.querySelectorAll('.addr-radio');
+  const newWrap = document.getElementById('newAddressFields');
+  if (!newWrap || radios.length === 0) return;
+  radios.forEach((r) => {
+    r.addEventListener('change', () => {
+      if (r.value === 'new' && r.checked) newWrap.classList.remove('d-none');
+      else newWrap.classList.add('d-none');
+    });
+  });
+})();
+</script>
+{% endblock %}

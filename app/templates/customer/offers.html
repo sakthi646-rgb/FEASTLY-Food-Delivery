@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Offers &amp; Coupons — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="mb-4">
+    <span class="text-warning small fw-semibold text-uppercase">Exclusive Savings</span>
+    <h1 class="fw-bold mb-1">Active Coupons &amp; Deals</h1>
+    <p class="text-secondary small mb-0">Copy any promo code below and apply it in your cart before checkout.</p>
+  </div>
+
+  <div class="row g-3 mb-5">
+    {% for c in coupons %}
+    <div class="col-md-6 col-lg-4">
+      <div class="feastly-card p-4 h-100 d-flex flex-column justify-content-between" style="border-color: rgba(255,69,0,0.38);">
+        <div>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge bg-warning text-dark font-tech fs-6">{{ c.code }}</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary text-white copy-code-btn" data-code="{{ c.code }}">
+              <i class="bi bi-clipboard me-1"></i>Copy
+            </button>
+          </div>
+          <h5 class="fw-bold text-white">{{ c.title }}</h5>
+          <p class="small text-secondary">{{ c.description }}</p>
+        </div>
+        <div class="small text-secondary border-top border-secondary border-opacity-25 pt-2 d-flex justify-content-between">
+          <span>Min Order: ₹{{ '%.0f'|format(c.min_order_amount) }}</span>
+          <span>Valid till {{ c.valid_until.strftime('%d %b %Y') }}</span>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h2 class="fw-bold mb-4">Discounted Dishes</h2>
+  <div class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-4">
+    {% for item in discounted_items %}
+      <div class="col">{% include 'components/_dish_card.html' %}</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.querySelectorAll('.copy-code-btn').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    const code = btn.dataset.code;
+    try { await navigator.clipboard.writeText(code); } catch (e) {}
+    window.showFeastlyToast(`Coupon code ${code} copied!`);
+  });
+});
+</script>
+{% endblock %}

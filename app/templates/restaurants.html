@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Restaurants — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+    <div>
+      <span class="text-warning small fw-semibold text-uppercase">Curated Kitchens</span>
+      <h1 class="fw-bold mb-1">Explore Restaurants</h1>
+      <p class="text-secondary small mb-0">{{ restaurants|length }} restaurant(s) matching your preferences.</p>
+    </div>
+  </div>
+
+  <!-- Filter & Sort Bar -->
+  <form method="get" action="{{ url_for('customer.restaurants_list') }}" class="feastly-card p-3 p-md-4 mb-4">
+    <div class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label small text-secondary">Search Restaurant / Dish</label>
+        <input type="text" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="e.g. Nizam, Biryani...">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-secondary">Food Name</label>
+        <input type="text" name="food" value="{{ filters.food }}" class="form-control form-control-sm" placeholder="e.g. Masala Dosa">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-secondary">Cuisine</label>
+        <select name="cuisine" class="form-select form-select-sm">
+          <option value="">All Cuisines</option>
+          {% for c in cuisines %}
+            <option value="{{ c }}" {% if filters.cuisine == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-secondary">Price for Two</label>
+        <select name="price_range" class="form-select form-select-sm">
+          <option value="">Any Price</option>
+          <option value="budget" {% if filters.price_range == 'budget' %}selected{% endif %}>Under ₹350</option>
+          <option value="mid" {% if filters.price_range == 'mid' %}selected{% endif %}>₹350 - ₹700</option>
+          <option value="premium" {% if filters.price_range == 'premium' %}selected{% endif %}>₹700+</option>
+        </select>
+      </div>
+      <div class="col-md-1">
+        <label class="form-label small text-secondary">Rating</label>
+        <select name="min_rating" class="form-select form-select-sm">
+          <option value="">Any</option>
+          <option value="4.5" {% if filters.min_rating == 4.5 %}selected{% endif %}>4.5+</option>
+          <option value="4.0" {% if filters.min_rating == 4.0 %}selected{% endif %}>4.0+</option>
+          <option value="3.5" {% if filters.min_rating == 3.5 %}selected{% endif %}>3.5+</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-secondary">Sort By</label>
+        <select name="sort" class="form-select form-select-sm">
+          <option value="popular" {% if filters.sort == 'popular' %}selected{% endif %}>Most Popular</option>
+          <option value="rating" {% if filters.sort == 'rating' %}selected{% endif %}>Highest Rated</option>
+          <option value="delivery_time" {% if filters.sort == 'delivery_time' %}selected{% endif %}>Lowest Delivery Time</option>
+          <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc" {% if filters.sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3 pt-3 border-top border-secondary border-opacity-25">
+      <div class="d-flex flex-wrap gap-3 small">
+        <label class="form-check form-check-inline m-0">
+          <input class="form-check-input" type="checkbox" name="veg_only" value="1" {% if filters.veg_only %}checked{% endif %}>
+          <span class="form-check-label">Pure Veg</span>
+        </label>
+        <label class="form-check form-check-inline m-0">
+          <input class="form-check-input" type="checkbox" name="open_now" value="1" {% if filters.open_now %}checked{% endif %}>
+          <span class="form-check-label">Open Now</span>
+        </label>
+        <label class="form-check form-check-inline m-0">
+          <input class="form-check-input" type="checkbox" name="fast_delivery" value="1" {% if filters.fast_delivery %}checked{% endif %}>
+          <span class="form-check-label">Fast Delivery (&le; 30m)</span>
+        </label>
+        <label class="form-check form-check-inline m-0">
+          <input class="form-check-input" type="checkbox" name="free_delivery" value="1" {% if filters.free_delivery %}checked{% endif %}>
+          <span class="form-check-label">Free Delivery</span>
+        </label>
+        <label class="form-check form-check-inline m-0">
+          <input class="form-check-input" type="checkbox" name="offers" value="1" {% if filters.offers %}checked{% endif %}>
+          <span class="form-check-label">Available Offers</span>
+        </label>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('customer.restaurants_list') }}" class="btn btn-outline-secondary btn-sm text-white">Reset</a>
+        <button type="submit" class="btn btn-flame btn-sm px-4">Apply Filters</button>
+      </div>
+    </div>
+  </form>
+
+  <!-- Results Grid -->
+  {% if restaurants %}
+    <div class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-4">
+      {% for rest in restaurants %}
+        <div class="col">{% include 'components/_restaurant_card.html' %}</div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="feastly-card p-5 text-center">
+      <i class="bi bi-search fs-1 text-warning mb-3 d-block"></i>
+      <h4 class="fw-bold">No restaurants match those filters</h4>
+      <p class="text-secondary mb-4">Try clearing a filter or searching for another dish or cuisine.</p>
+      <a href="{{ url_for('customer.restaurants_list') }}" class="btn btn-flame">Show All Restaurants</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

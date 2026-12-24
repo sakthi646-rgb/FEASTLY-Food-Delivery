@@ -1,0 +1,306 @@
+{% extends 'base.html' %}
+
+{% block title %}FEASTLY — Fuel Your Hunger. Cravings Delivered.{% endblock %}
+
+{% block content %}
+<!-- Cinematic Two-Column Hero Section -->
+<section class="feastly-hero">
+  <div class="hero-fire-backdrop" aria-hidden="true"></div>
+  <canvas id="hero-ember-canvas" aria-hidden="true"></canvas>
+
+  <div class="container hero-content">
+    <div class="hero-grid">
+      <!-- Left Column: Headline, Description & Horizontal CTAs -->
+      <div class="hero-copy">
+        <span class="hero-badge">
+          <i class="bi bi-fire"></i> FEASTLY &middot; Cravings Delivered.
+        </span>
+        <h1 class="hero-headline">
+          <span class="hero-title-white">Fuel Your</span><br>
+          <span class="highlight">Hunger.</span>
+        </h1>
+        <p class="hero-description">
+          Discover irresistible flavors, freshly prepared and delivered straight to your doorstep.
+        </p>
+        <div class="hero-actions">
+          <a href="{{ url_for('customer.restaurants_list') }}" class="btn btn-flame">
+            <i class="bi bi-compass"></i>Explore Restaurants
+          </a>
+          <a href="{{ url_for('customer.offers') }}" class="btn btn-gold-outline">
+            <i class="bi bi-tags"></i>Discover Offers
+          </a>
+        </div>
+      </div>
+
+      <!-- Right Column: Two Equal-Sized Dynamic Food Cards -->
+      <div class="hero-cards-grid">
+        {% set hero_dishes = trending_dishes[:2] %}
+        {% if hero_dishes|length == 2 %}
+          {% for dish in hero_dishes %}
+          <article class="hero-food-card">
+            <a href="{{ url_for('customer.restaurant_menu', slug=dish.restaurant.slug) }}" class="hero-food-media">
+              <img
+                src="{{ dish.image_url or url_for('static', filename='images/foods/tandoori-chicken.webp') }}"
+                alt="{{ dish.name }}"
+              >
+              {% if dish.has_discount %}
+                <span class="offer-ribbon">{{ dish.discount_percent }}% OFF</span>
+              {% elif dish.is_bestseller %}
+                <span class="offer-ribbon">HOT PICK</span>
+              {% endif %}
+            </a>
+            <div class="hero-food-body">
+              <div class="d-flex align-items-center gap-2">
+                <span class="{{ 'veg-dot' if dish.is_veg else 'nonveg-dot' }}"></span>
+                <a href="{{ url_for('customer.restaurant_menu', slug=dish.restaurant.slug) }}" class="hero-food-title">{{ dish.name }}</a>
+              </div>
+              <p class="hero-food-desc">{{ dish.description or dish.restaurant.name }}</p>
+              <div class="hero-food-footer">
+                <span class="fw-bold text-warning font-tech">₹{{ '%.0f'|format(dish.effective_price) }}</span>
+                <button type="button" class="btn btn-flame btn-sm px-3 py-1 btn-quick-add" data-item-id="{{ dish.id }}">
+                  <i class="bi bi-plus-lg"></i> Add
+                </button>
+              </div>
+            </div>
+          </article>
+          {% endfor %}
+        {% else %}
+          <article class="hero-food-card">
+            <a href="{{ url_for('customer.restaurants_list') }}" class="hero-food-media">
+              <img src="{{ url_for('static', filename='images/foods/tandoori-chicken.webp') }}" alt="Charcoal Tandoori Chicken">
+              <span class="offer-ribbon">FLAME SEARED</span>
+            </a>
+            <div class="hero-food-body">
+              <h2 class="hero-food-title">Charcoal Tandoori</h2>
+              <p class="hero-food-desc">Smoky clay-oven roasted chicken marinated in bold spices.</p>
+              <div class="hero-food-footer">
+                <span class="fw-bold text-warning font-tech">25 mins</span>
+                <a href="{{ url_for('customer.restaurants_list') }}" class="btn btn-flame btn-sm px-3 py-1">Order</a>
+              </div>
+            </div>
+          </article>
+          <article class="hero-food-card">
+            <a href="{{ url_for('customer.restaurants_list') }}" class="hero-food-media">
+              <img src="{{ url_for('static', filename='images/foods/paneer-tikka.webp') }}" alt="Smoky Paneer Tikka">
+              <span class="offer-ribbon">CHEF SPECIAL</span>
+            </a>
+            <div class="hero-food-body">
+              <h2 class="hero-food-title">Smoky Paneer Tikka</h2>
+              <p class="hero-food-desc">Fire-charred cottage cheese skewers served with mint chutney.</p>
+              <div class="hero-food-footer">
+                <span class="fw-bold text-warning font-tech">20+ kitchens</span>
+                <a href="{{ url_for('customer.restaurants_list') }}" class="btn btn-flame btn-sm px-3 py-1">Order</a>
+              </div>
+            </div>
+          </article>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 Food Categories -->
+<section class="container py-5">
+  <div class="d-flex justify-content-between align-items-end mb-4">
+    <div>
+      <span class="fire-eyebrow">Curated Cravings</span>
+      <h2 class="fw-bold mb-0">Explore by Category</h2>
+    </div>
+    <a href="{{ url_for('customer.restaurants_list') }}" class="text-warning small fw-semibold">See all <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-3 row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6">
+    {% for cat in categories %}
+    <div class="col">
+      <a href="{{ url_for('customer.restaurants_list', category=cat.slug) }}" class="category-pill-card gsap-reveal">
+        <img
+          src="{{ cat.image_url or url_for('static', filename='icons/feastly-mark.svg') }}"
+          alt="{{ cat.name }}"
+          class="category-thumb"
+          loading="lazy"
+        >
+        <div class="fw-semibold small text-white">{{ cat.name }}</div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Popular Restaurants -->
+<section class="container py-4">
+  <div class="d-flex justify-content-between align-items-end mb-4">
+    <div>
+      <span class="fire-eyebrow">City Favorites</span>
+      <h2 class="fw-bold mb-0">Popular Restaurants</h2>
+    </div>
+    <a href="{{ url_for('customer.restaurants_list', sort='popular') }}" class="text-warning small fw-semibold">View all <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-4">
+    {% for rest in popular_restaurants %}
+      <div class="col">{% include 'components/_restaurant_card.html' %}</div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Trending Dishes -->
+<section class="container py-5">
+  <div class="d-flex justify-content-between align-items-end mb-4">
+    <div>
+      <span class="fire-eyebrow">Most Ordered</span>
+      <h2 class="fw-bold mb-0">Trending Dishes</h2>
+    </div>
+    <a href="{{ url_for('customer.restaurants_list') }}" class="text-warning small fw-semibold">Order now <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-4">
+    {% for item in trending_dishes %}
+      <div class="col">{% include 'components/_dish_card.html' %}</div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Exclusive Offers -->
+{% if exclusive_offers %}
+<section class="container py-4">
+  <div class="d-flex justify-content-between align-items-end mb-4">
+    <div>
+      <span class="fire-eyebrow">Save More</span>
+      <h2 class="fw-bold mb-0">Exclusive Offers</h2>
+    </div>
+    <a href="{{ url_for('customer.offers') }}" class="text-warning small fw-semibold">All offers <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-3 row-cols-1 row-cols-md-3">
+    {% for coupon in exclusive_offers[:3] %}
+    <div class="col">
+      <div class="feastly-card p-4 h-100" style="background: linear-gradient(145deg, rgba(23,16,16,0.96) 0%, rgba(42,8,12,0.92) 100%); border-color: rgba(255,69,0,0.38);">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge bg-warning text-dark font-tech fs-6">{{ coupon.code }}</span>
+          <i class="bi bi-ticket-perforated-fill text-warning fs-4"></i>
+        </div>
+        <h5 class="fw-bold text-white mb-1">{{ coupon.title }}</h5>
+        <p class="small text-secondary mb-3">{{ coupon.description }}</p>
+        <a href="{{ url_for('customer.offers') }}" class="btn btn-gold-outline btn-sm">Use at Checkout</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Recommended for You -->
+<section class="container py-5">
+  <div class="d-flex justify-content-between align-items-end mb-4">
+    <div>
+      <span class="fire-eyebrow">Handpicked</span>
+      <h2 class="fw-bold mb-0">Recommended for You</h2>
+    </div>
+  </div>
+  <div class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-4">
+    {% for item in recommended_dishes[:4] %}
+      <div class="col">{% include 'components/_dish_card.html' %}</div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Top Rated & Fast Delivery -->
+<section class="container py-4">
+  <div class="d-flex justify-content-between align-items-end mb-4">
+    <div>
+      <span class="fire-eyebrow">4.5+ Stars</span>
+      <h2 class="fw-bold mb-0">Top Rated Restaurants</h2>
+    </div>
+    <a href="{{ url_for('customer.restaurants_list', sort='rating') }}" class="text-warning small fw-semibold">Explore <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-4">
+    {% for rest in top_rated_restaurants[:4] %}
+      <div class="col">{% include 'components/_restaurant_card.html' %}</div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="container py-5">
+  <div class="d-flex justify-content-between align-items-end mb-4">
+    <div>
+      <span class="fire-eyebrow">Under 30 Mins</span>
+      <h2 class="fw-bold mb-0">Fast Delivery</h2>
+    </div>
+    <a href="{{ url_for('customer.restaurants_list', fast_delivery='1', sort='delivery_time') }}" class="text-warning small fw-semibold">See fast kitchens <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-4">
+    {% for rest in fast_delivery_restaurants[:4] %}
+      <div class="col">{% include 'components/_restaurant_card.html' %}</div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Recently Viewed -->
+{% if recently_viewed %}
+<section class="container py-4">
+  <h2 class="fw-bold mb-4">Recently Viewed</h2>
+  <div class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-4">
+    {% for rest in recently_viewed %}
+      <div class="col">{% include 'components/_restaurant_card.html' %}</div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Customer Reviews -->
+{% if customer_reviews %}
+<section class="container py-5">
+  <div class="mb-4">
+    <span class="fire-eyebrow">Verified Diners</span>
+    <h2 class="fw-bold mb-0">Customer Reviews</h2>
+  </div>
+  <div class="row g-4 row-cols-1 row-cols-md-3">
+    {% for rev in customer_reviews[:3] %}
+    <div class="col">
+      <div class="feastly-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-semibold text-white">{{ rev.customer.full_name }}</span>
+          <span class="rating-badge"><i class="bi bi-star-fill"></i> {{ rev.restaurant_rating }}</span>
+        </div>
+        <div class="small text-warning mb-2">{{ rev.restaurant.name }}</div>
+        <p class="small text-secondary mb-0">"{{ rev.comment or 'Great food and prompt delivery!' }}"</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- How It Works -->
+<section class="container py-5">
+  <div class="text-center mb-5">
+    <span class="fire-eyebrow">Effortless Ordering</span>
+    <h2 class="fw-bold">How FEASTLY Works</h2>
+  </div>
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="feastly-card p-4 text-center h-100">
+        <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width:60px;height:60px;background:rgba(255,69,0,0.16);border:1px solid rgba(255,69,0,0.35);color:#FF4500;">
+          <i class="bi bi-search fs-3"></i>
+        </div>
+        <h5 class="fw-bold">1. Discover Kitchens</h5>
+        <p class="small text-secondary mb-0">Filter by cuisine, veg-only, delivery time, ratings, and live open status.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="feastly-card p-4 text-center h-100">
+        <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width:60px;height:60px;background:rgba(255,176,0,0.16);border:1px solid rgba(255,176,0,0.35);color:#FFB000;">
+          <i class="bi bi-bag-heart fs-3"></i>
+        </div>
+        <h5 class="fw-bold">2. Customize &amp; Pay</h5>
+        <p class="small text-secondary mb-0">Pick spice levels, add-ons, apply coupons, and pay via Cash on Delivery or Razorpay.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="feastly-card p-4 text-center h-100">
+        <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width:60px;height:60px;background:rgba(34,197,94,0.16);border:1px solid rgba(34,197,94,0.35);color:#22C55E;">
+          <i class="bi bi-lightning-charge fs-3"></i>
+        </div>
+        <h5 class="fw-bold">3. Track Live</h5>
+        <p class="small text-secondary mb-0">Follow real-time kitchen and delivery updates from order confirmation to doorstep.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

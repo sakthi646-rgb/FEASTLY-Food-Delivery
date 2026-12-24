@@ -1,0 +1,265 @@
+{% extends 'base.html' %}
+{% block title %}Track Order {{ order.order_number }} — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <span class="fire-eyebrow">Live Order Tracking</span>
+      <h1 class="fw-bold mb-0">{{ order.order_number }}</h1>
+      <p class="small text-secondary mb-0">Ordered from <strong class="text-white">{{ order.restaurant.name }}</strong></p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <span id="liveStatusBadge" class="badge {% if order.status == 'Delivered' %}bg-success{% elif order.status in ['Cancelled', 'Rejected'] %}bg-danger{% else %}bg-warning text-dark{% endif %} fs-6 px-3 py-2">{{ order.status }}</span>
+      <a href="{{ url_for('customer.download_invoice', order_id=order.id) }}" target="_blank" class="btn btn-gold-outline btn-sm">
+        <i class="bi bi-file-earmark-text me-1"></i>Invoice
+      </a>
+      <form method="post" action="{{ url_for('customer.reorder', order_id=order.id) }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-flame btn-sm"><i class="bi bi-arrow-repeat me-1"></i>Reorder</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Fire-Inspired Animated Progress Timeline -->
+  {% if order.status in ['Cancelled', 'Rejected'] %}
+    <div class="alert alert-danger rounded-4 p-4 mb-4">
+      <h5 class="fw-bold mb-1"><i class="bi bi-x-circle-fill me-2"></i>Order {{ order.status }}</h5>
+      <p class="mb-0 small">{{ order.cancellation_reason or 'This order was closed before completion.' }}</p>
+    </div>
+  {% else %}
+    {% set step_icons = {
+      'Pending': 'bi-circle-fill',
+      'Confirmed': 'bi-stars',
+      'Preparing': 'bi-fire',
+      'Ready for Pickup': 'bi-brightness-high-fill',
+      'Out for Delivery': 'bi-bicycle',
+      'Delivered': 'bi-check-circle-fill'
+    } %}
+    {% set step_hints = {
+      'Pending': 'Ember ignited',
+      'Confirmed': 'Kitchen spark',
+      'Preparing': 'Flame cooking',
+      'Ready for Pickup': 'Warm & sealed',
+      'Out for Delivery': 'En route',
+      'Delivered': 'Feast arrived'
+    } %}
+    {% set current_idx = progress_steps.index(order.status) if order.status in progress_steps else 0 %}
+    <div class="feastly-card p-4 mb-4">
+      <div class="tracking-timeline" id="trackingTimeline">
+        {% for step in progress_steps %}
+          {% set idx = loop.index0 %}
+          <div class="tracking-step {% if idx < current_idx %}completed{% elif idx == current_idx %}active{% endif %}" data-step="{{ step }}">
+            <div class="tracking-step-icon"><i class="bi {{ step_icons[step] }}"></i></div>
+            <div class="small fw-semibold text-white">{{ step }}</div>
+            <div class="text-secondary mt-1" style="font-size:0.72rem;">{{ step_hints[step] }}</div>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top border-secondary border-opacity-25 small text-secondary">
+        <span><i class="bi bi-broadcast text-success me-1"></i>Connection: <span id="connModeLabel" class="text-white">Real-time Socket.IO</span></span>
+        {% if order.estimated_delivery_at %}
+          <span>Estimated Arrival: <strong class="text-warning">{{ order.estimated_delivery_at.strftime('%I:%M %p') }} UTC</strong></span>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <!-- Ordered Items -->
+      <div class="feastly-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Ordered Items</h5>
+        {% for oi in order.items %}
+        <div class="d-flex justify-content-between py-2 border-bottom border-secondary border-opacity-25">
+          <div>
+            <div class="fw-semibold">{{ oi.quantity }} &times; {{ oi.item_name_snapshot }}</div>
+            {% if oi.selected_customization %}<div class="small text-secondary">{{ oi.selected_customization }}</div>{% endif %}
+            {% if oi.addons %}<div class="small text-secondary">Add-ons: {{ oi.addons|map(attribute='addon_name_snapshot')|join(', ') }}</div>{% endif %}
+          </div>
+          <div class="fw-bold text-warning">₹{{ '%.2f'|format(oi.total_price) }}</div>
+        </div>
+        {% endfor %}
+        <div class="mt-3 d-grid gap-1 small text-secondary">
+          <div class="d-flex justify-content-between"><span>Subtotal</span><span class="text-white">₹{{ '%.2f'|format(order.subtotal) }}</span></div>
+          {% if order.discount_amount > 0 %}
+            <div class="d-flex justify-content-between text-success"><span>Discount</span><span>-₹{{ '%.2f'|format(order.discount_amount) }}</span></div>
+          {% endif %}
+          <div class="d-flex justify-content-between"><span>Delivery Fee</span><span class="text-white">₹{{ '%.2f'|format(order.delivery_fee) }}</span></div>
+          <div class="d-flex justify-content-between"><span>Taxes &amp; Platform Fee</span><span class="text-white">₹{{ '%.2f'|format(order.tax_amount + order.platform_fee) }}</span></div>
+          <div class="d-flex justify-content-between fs-5 fw-bold text-white pt-2 border-top border-secondary border-opacity-25">
+            <span>Total Paid / Due</span><span class="text-warning">₹{{ '%.2f'|format(order.total_amount) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Audit Timeline -->
+      <div class="feastly-card p-4">
+        <h5 class="fw-bold mb-3">Status History</h5>
+        <ul class="list-unstyled mb-0 d-grid gap-2" id="statusHistoryList">
+          {% for h in order.status_history %}
+          <li class="p-2 px-3 surface-inset">
+            <div class="d-flex justify-content-between small">
+              <strong class="text-warning">{{ h.new_status }}</strong>
+              <span class="text-secondary">{{ h.created_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+            </div>
+            <div class="small text-secondary">{{ h.notes }}</div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <!-- Restaurant & Delivery Partner Details -->
+      <div class="feastly-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Kitchen &amp; Delivery Info</h5>
+        <div class="mb-3">
+          <div class="small text-secondary">Restaurant</div>
+          <div class="fw-bold text-white">{{ order.restaurant.name }}</div>
+          <div class="small text-secondary">{{ order.restaurant.address }} &middot; {{ order.restaurant.phone }}</div>
+        </div>
+        <hr class="fire-divider">
+        <div class="mb-3" id="deliveryPartnerBox">
+          <div class="small text-secondary">Assigned Delivery Partner</div>
+          {% if order.delivery_partner %}
+            <div class="fw-bold text-white">{{ order.delivery_partner.full_name }}</div>
+            <div class="small text-warning"><i class="bi bi-telephone me-1"></i>{{ order.delivery_partner.phone }}</div>
+          {% else %}
+            <div class="small text-secondary">Will be assigned once order is ready for pickup.</div>
+          {% endif %}
+        </div>
+        <hr class="fire-divider">
+        <div>
+          <div class="small text-secondary">Delivery Address</div>
+          <div class="fw-semibold text-white">{{ order.delivery_recipient_name }}</div>
+          <div class="small text-secondary">{{ order.delivery_address_snapshot }}</div>
+          <div class="small text-secondary">Payment: <strong class="text-white">{{ order.payment_method|upper }}</strong> (<span id="paymentStatusLabel">{{ order.payment_status|upper }}</span>)</div>
+        </div>
+      </div>
+
+      <!-- Actions: Cancel or Review -->
+      {% if order.can_customer_cancel %}
+      <div class="feastly-card p-4 mb-4">
+        <h6 class="fw-bold text-danger mb-2">Need to Cancel?</h6>
+        <p class="small text-secondary">You can cancel while the order is Pending or Confirmed.</p>
+        <form method="post" action="{{ url_for('customer.cancel_order', order_id=order.id) }}" onsubmit="return confirm('Are you sure you want to cancel this order?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="text" name="reason" class="form-control form-control-sm mb-2" placeholder="Optional cancellation reason">
+          <button type="submit" class="btn btn-outline-danger btn-sm w-100">Cancel Order</button>
+        </form>
+      </div>
+      {% endif %}
+
+      {% if order.status == 'Delivered' %}
+      <div class="feastly-card p-4">
+        <h6 class="fw-bold text-warning mb-2"><i class="bi bi-star-fill me-1"></i>Rate Your Experience</h6>
+        {% if order.review %}
+          <p class="small text-secondary mb-2">You rated this restaurant {{ order.review.restaurant_rating }}/5 stars.</p>
+          <a href="{{ url_for('customer.submit_or_edit_review', order_id=order.id) }}" class="btn btn-gold-outline btn-sm w-100">Edit Your Review</a>
+        {% else %}
+          <p class="small text-secondary mb-2">Share feedback on food quality and delivery speed.</p>
+          <a href="{{ url_for('customer.submit_or_edit_review', order_id=order.id) }}" class="btn btn-flame btn-sm w-100">Write a Review</a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  const orderId = {{ order.id }};
+  const progressSteps = {{ progress_steps|tojson }};
+
+  function applyOrderState(data) {
+    if (!data || !data.status) return;
+    const badge = document.getElementById('liveStatusBadge');
+    if (badge) {
+      badge.textContent = data.status;
+      badge.className = 'badge fs-6 px-3 py-2 ' + (
+        data.status === 'Delivered'
+          ? 'bg-success'
+          : ['Cancelled', 'Rejected'].includes(data.status)
+          ? 'bg-danger'
+          : 'bg-warning text-dark'
+      );
+    }
+
+    const payLbl = document.getElementById('paymentStatusLabel');
+    if (payLbl && data.payment_status) payLbl.textContent = data.payment_status.toUpperCase();
+
+    if (data.delivery_partner_name) {
+      const dpBox = document.getElementById('deliveryPartnerBox');
+      if (dpBox) {
+        dpBox.innerHTML = `
+          <div class="small text-secondary">Assigned Delivery Partner</div>
+          <div class="fw-bold text-white">${data.delivery_partner_name}</div>
+          <div class="small text-warning"><i class="bi bi-telephone me-1"></i>${data.delivery_partner_phone || ''}</div>`;
+      }
+    }
+
+    const activeIdx = progressSteps.indexOf(data.status);
+    if (activeIdx >= 0) {
+      document.querySelectorAll('.tracking-step').forEach((el, idx) => {
+        el.classList.remove('completed', 'active');
+        if (idx < activeIdx) el.classList.add('completed');
+        else if (idx === activeIdx) el.classList.add('active');
+      });
+    }
+
+    if (Array.isArray(data.history)) {
+      const list = document.getElementById('statusHistoryList');
+      if (list) {
+        list.innerHTML = data.history.map((h) => `
+          <li class="p-2 px-3 surface-inset">
+            <div class="d-flex justify-content-between small">
+              <strong class="text-warning">${h.status}</strong>
+              <span class="text-secondary">${h.created_at}</span>
+            </div>
+            <div class="small text-secondary">${h.notes || ''}</div>
+          </li>`).join('');
+      }
+    }
+  }
+
+  async function pollOrderStatus() {
+    try {
+      const resp = await fetch(`/api/orders/${orderId}/status`);
+      if (resp.ok) {
+        const data = await resp.json();
+        applyOrderState(data);
+      }
+    } catch (e) {}
+  }
+
+  let pollingTimer = setInterval(pollOrderStatus, 10000);
+  const connLabel = document.getElementById('connModeLabel');
+
+  if (typeof io !== 'undefined') {
+    try {
+      const socket = io({ transports: ['websocket', 'polling'], reconnection: true });
+      socket.on('connect', () => {
+        socket.emit('join_order_room', { order_id: orderId });
+        if (connLabel) connLabel.textContent = 'Real-time Socket.IO Connected';
+      });
+      socket.on('order_status_updated', (payload) => {
+        if (payload && Number(payload.order_id) === orderId) {
+          pollOrderStatus();
+          window.showFeastlyToast(`Order status updated: ${payload.status}`);
+        }
+      });
+      socket.on('disconnect', () => {
+        if (connLabel) connLabel.textContent = 'Polling Fallback Active';
+      });
+    } catch (e) {
+      if (connLabel) connLabel.textContent = 'HTTP Polling Active';
+    }
+  } else {
+    if (connLabel) connLabel.textContent = 'HTTP Polling Active';
+  }
+})();
+</script>
+{% endblock %}

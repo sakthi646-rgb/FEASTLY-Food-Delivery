@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Restaurant Profile — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include 'restaurant/_sidebar.html' %}
+  <div class="flex-grow-1 p-4">
+    <h2 class="fw-bold mb-4">Restaurant Profile &amp; Hours</h2>
+    <form method="post" enctype="multipart/form-data" class="feastly-card p-4">
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label small text-secondary">Restaurant Name</label>{{ form.name(class="form-control") }}</div>
+        <div class="col-md-6"><label class="form-label small text-secondary">Cuisine Type</label>{{ form.cuisine_type(class="form-control") }}</div>
+        <div class="col-12"><label class="form-label small text-secondary">Description</label>{{ form.description(class="form-control", rows="2") }}</div>
+        <div class="col-md-6"><label class="form-label small text-secondary">Address</label>{{ form.address(class="form-control") }}</div>
+        <div class="col-md-2"><label class="form-label small text-secondary">City</label>{{ form.city(class="form-control") }}</div>
+        <div class="col-md-2"><label class="form-label small text-secondary">State</label>{{ form.state(class="form-control") }}</div>
+        <div class="col-md-2"><label class="form-label small text-secondary">PIN Code</label>{{ form.postal_code(class="form-control") }}</div>
+        <div class="col-md-3"><label class="form-label small text-secondary">Phone</label>{{ form.phone(class="form-control") }}</div>
+        <div class="col-md-3"><label class="form-label small text-secondary">Email</label>{{ form.email(class="form-control") }}</div>
+        <div class="col-md-3"><label class="form-label small text-secondary">Opening Time (IST)</label>{{ form.opening_time(class="form-control") }}</div>
+        <div class="col-md-3"><label class="form-label small text-secondary">Closing Time (IST)</label>{{ form.closing_time(class="form-control") }}</div>
+        <div class="col-md-3"><label class="form-label small text-secondary">Delivery Fee (₹)</label>{{ form.delivery_fee(class="form-control") }}</div>
+        <div class="col-md-3"><label class="form-label small text-secondary">Est. Delivery (mins)</label>{{ form.estimated_delivery_mins(class="form-control") }}</div>
+        <div class="col-md-3"><label class="form-label small text-secondary">Minimum Order (₹)</label>{{ form.minimum_order_amount(class="form-control") }}</div>
+        <div class="col-md-3"><label class="form-label small text-secondary">Cost for Two (₹)</label>{{ form.average_cost_for_two(class="form-control") }}</div>
+        <div class="col-md-4"><label class="form-label small text-secondary">Veg Classification</label>{{ form.veg_classification(class="form-select") }}</div>
+        <div class="col-md-4"><label class="form-label small text-secondary">Logo Image</label>{{ form.logo_image(class="form-control") }}</div>
+        <div class="col-md-4"><label class="form-label small text-secondary">Cover Image</label>{{ form.cover_image(class="form-control") }}</div>
+        <div class="col-12">
+          <div class="form-check">
+            {{ form.is_accepting_orders(class="form-check-input") }}
+            <label class="form-check-label small" for="{{ form.is_accepting_orders.id }}">Currently accepting orders</label>
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-flame mt-4 px-4">Save Restaurant Profile</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

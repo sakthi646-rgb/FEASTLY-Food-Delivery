@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Edit {{ item.name }} — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include 'restaurant/_sidebar.html' %}
+  <div class="flex-grow-1 p-4">
+    <h2 class="fw-bold mb-4">Edit Dish: {{ item.name }}</h2>
+    <form method="post" enctype="multipart/form-data" class="feastly-card p-4 mb-4">
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-4"><label class="form-label small text-secondary">Dish Name</label>{{ form.name(class="form-control") }}</div>
+        <div class="col-md-4"><label class="form-label small text-secondary">Menu Category</label>{{ form.category_id(class="form-select") }}</div>
+        <div class="col-md-4"><label class="form-label small text-secondary">Cuisine Tag</label>{{ form.global_category_id(class="form-select") }}</div>
+        <div class="col-md-3"><label class="form-label small text-secondary">Price (₹)</label>{{ form.price(class="form-control") }}</div>
+        <div class="col-md-3"><label class="form-label small text-secondary">Discount Price (₹)</label>{{ form.discount_price(class="form-control") }}</div>
+        <div class="col-md-3"><label class="form-label small text-secondary">Prep Time (mins)</label>{{ form.preparation_time_mins(class="form-control") }}</div>
+        <div class="col-md-3"><label class="form-label small text-secondary">Replace Photo</label>{{ form.food_image(class="form-control") }}</div>
+        <div class="col-md-6"><label class="form-label small text-secondary">Description</label>{{ form.description(class="form-control", rows="2") }}</div>
+        <div class="col-md-6"><label class="form-label small text-secondary">Customizations</label>{{ form.customization_text(class="form-control") }}</div>
+        <div class="col-12 d-flex gap-3">
+          <div class="form-check">{{ form.is_veg(class="form-check-input") }}<label class="form-check-label small" for="{{ form.is_veg.id }}">Veg</label></div>
+          <div class="form-check">{{ form.is_available(class="form-check-input") }}<label class="form-check-label small" for="{{ form.is_available.id }}">Available</label></div>
+          <div class="form-check">{{ form.is_bestseller(class="form-check-input") }}<label class="form-check-label small" for="{{ form.is_bestseller.id }}">Bestseller</label></div>
+        </div>
+      </div>
+      <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-flame">Update Dish</button>
+        <a href="{{ url_for('restaurant.manage_menu') }}" class="btn btn-outline-secondary text-white">Back to Menu</a>
+      </div>
+    </form>
+
+    <div class="feastly-card p-4">
+      <h5 class="fw-bold mb-3">Dish Add-ons</h5>
+      <ul class="list-unstyled mb-3">
+        {% for a in item.addons %}
+          <li class="py-1 small">{{ a.name }} — <span class="text-warning">₹{{ '%.2f'|format(a.price) }}</span></li>
+        {% else %}
+          <li class="small text-secondary">No add-ons configured yet.</li>
+        {% endfor %}
+      </ul>
+      <form method="post" action="{{ url_for('restaurant.add_menu_addon', item_id=item.id) }}" class="row g-2 align-items-center">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-5"><input type="text" name="name" class="form-control form-control-sm" placeholder="Add-on name" required></div>
+        <div class="col-md-3"><input type="number" step="0.01" name="price" class="form-control form-control-sm" placeholder="Price ₹" required></div>
+        <div class="col-auto"><label class="form-check small"><input type="checkbox" name="is_veg" class="form-check-input" checked> Veg</label></div>
+        <div class="col-auto"><button type="submit" class="btn btn-gold-outline btn-sm">Add Add-on</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

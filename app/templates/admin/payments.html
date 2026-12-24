@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Payments — Admin — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include 'admin/_sidebar.html' %}
+  <div class="flex-grow-1 p-4">
+    <h2 class="fw-bold mb-4">Payments &amp; Transactions</h2>
+    <div class="feastly-card p-4">
+      <div class="table-responsive">
+        <table class="table table-dark-feastly align-middle">
+          <thead><tr><th>Order #</th><th>Customer</th><th>Method</th><th>Amount</th><th>Status</th><th>Razorpay Ref</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for p in payments %}
+            <tr>
+              <td class="font-tech text-warning">{{ p.order.order_number }}</td>
+              <td>{{ p.user.full_name }}</td>
+              <td>{{ p.payment_method|upper }}</td>
+              <td class="fw-bold">₹{{ '%.2f'|format(p.amount) }}</td>
+              <td><span class="badge {{ 'bg-success' if p.status in ['captured', 'cod_collected'] else ('bg-danger' if p.status == 'failed' else 'bg-warning text-dark') }}">{{ p.status }}</span></td>
+              <td class="small font-tech">{{ p.razorpay_payment_id or p.razorpay_order_id or '-' }}</td>
+              <td class="small text-secondary">{{ p.created_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

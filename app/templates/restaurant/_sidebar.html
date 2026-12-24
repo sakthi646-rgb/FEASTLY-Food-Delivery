@@ -1,0 +1,23 @@
+<aside class="dashboard-sidebar">
+  <div class="mb-4 px-2">
+    <div class="small text-warning fw-semibold text-uppercase">Restaurant Partner</div>
+    <div class="fw-bold text-white text-truncate">{{ restaurant.name if restaurant else 'Setup Kitchen' }}</div>
+  </div>
+  <nav class="nav flex-column">
+    <a class="dashboard-nav-link {% if request.endpoint == 'restaurant.dashboard' %}active{% endif %}" href="{{ url_for('restaurant.dashboard') }}"><i class="bi bi-speedometer2"></i>Dashboard</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'restaurant.restaurant_profile' %}active{% endif %}" href="{{ url_for('restaurant.restaurant_profile') }}"><i class="bi bi-shop"></i>Restaurant Profile</a>
+    <a class="dashboard-nav-link {% if request.endpoint in ['restaurant.manage_menu', 'restaurant.edit_menu_item'] %}active{% endif %}" href="{{ url_for('restaurant.manage_menu') }}"><i class="bi bi-journal-text"></i>Menu Management</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'restaurant.manage_categories' %}active{% endif %}" href="{{ url_for('restaurant.manage_categories') }}"><i class="bi bi-grid"></i>Categories</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'restaurant.orders' and request.args.get('tab', 'incoming') == 'incoming' %}active{% endif %}" href="{{ url_for('restaurant.orders', tab='incoming') }}"><i class="bi bi-bell"></i>Incoming Orders</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'restaurant.orders' and request.args.get('tab') == 'active' %}active{% endif %}" href="{{ url_for('restaurant.orders', tab='active') }}"><i class="bi bi-fire"></i>Active Orders</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'restaurant.orders' and request.args.get('tab') == 'completed' %}active{% endif %}" href="{{ url_for('restaurant.orders', tab='completed') }}"><i class="bi bi-check2-square"></i>Completed Orders</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'restaurant.earnings' %}active{% endif %}" href="{{ url_for('restaurant.earnings') }}"><i class="bi bi-cash-coin"></i>Earnings</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'restaurant.offers' %}active{% endif %}" href="{{ url_for('restaurant.offers') }}"><i class="bi bi-percent"></i>Offers</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'restaurant.reviews' %}active{% endif %}" href="{{ url_for('restaurant.reviews') }}"><i class="bi bi-star"></i>Reviews</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'restaurant.settings' %}active{% endif %}" href="{{ url_for('restaurant.settings') }}"><i class="bi bi-gear"></i>Settings</a>
+    <form method="post" action="{{ url_for('auth.logout') }}" class="mt-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="dashboard-nav-link w-100 border-0 bg-transparent text-danger"><i class="bi bi-box-arrow-right"></i>Logout</button>
+    </form>
+  </nav>
+</aside>

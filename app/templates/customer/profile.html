@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% block title %}My Profile — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h1 class="fw-bold mb-4">Account &amp; Delivery Addresses</h1>
+
+  <div class="row g-4">
+    <!-- Profile Edit -->
+    <div class="col-lg-5">
+      <div class="feastly-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Profile Details</h5>
+        <form method="post" enctype="multipart/form-data" action="{{ url_for('customer.profile') }}">
+          {{ profile_form.hidden_tag() }}
+          <div class="d-flex align-items-center gap-3 mb-3">
+            {% if current_user.profile_image %}
+              <img src="{{ current_user.profile_image }}" alt="{{ current_user.full_name }}" class="rounded-circle object-fit-cover" width="64" height="64">
+            {% else %}
+              <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold fs-3" style="width:64px;height:64px;background:linear-gradient(135deg,#D91800,#FF4500,#FFB000);color:#FFF4DF;">{{ current_user.full_name[:1]|upper }}</div>
+            {% endif %}
+            <div>
+              <div class="fw-bold">{{ current_user.username }}</div>
+              <div class="small text-secondary">{{ current_user.email }}</div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small text-secondary">Full Name</label>
+            {{ profile_form.full_name(class="form-control") }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label small text-secondary">Phone Number</label>
+            {{ profile_form.phone(class="form-control") }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label small text-secondary">Upload Profile Photo</label>
+            {{ profile_form.profile_image(class="form-control") }}
+          </div>
+          <button type="submit" class="btn btn-flame w-100">Save Profile</button>
+        </form>
+      </div>
+
+      <!-- Change Password -->
+      <div class="feastly-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Change Password</h5>
+        <form method="post" action="{{ url_for('customer.change_password') }}">
+          {{ password_form.hidden_tag() }}
+          <div class="mb-2">
+            <label class="form-label small text-secondary">Current Password</label>
+            {{ password_form.current_password(class="form-control") }}
+          </div>
+          <div class="mb-2">
+            <label class="form-label small text-secondary">New Password</label>
+            {{ password_form.new_password(class="form-control") }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label small text-secondary">Confirm New Password</label>
+            {{ password_form.confirm_password(class="form-control") }}
+          </div>
+          <button type="submit" class="btn btn-gold-outline w-100">Update Password</button>
+        </form>
+      </div>
+
+      <div class="feastly-card p-4 mb-4">
+        <h6 class="fw-bold mb-2"><i class="bi bi-fire text-warning me-1"></i>Experience Settings</h6>
+        <p class="small text-secondary mb-3">Replay the 6-second cinematic FEASTLY fire intro animation anytime.</p>
+        <button type="button" class="btn btn-gold-outline btn-sm" data-replay-intro>Replay Fire Intro</button>
+      </div>
+
+      {% if current_user.role != 'admin' %}
+      <div class="feastly-card p-4 border-danger border-opacity-25">
+        <h6 class="fw-bold text-danger">Account Deactivation</h6>
+        <p class="small text-secondary">Deactivating your account disables sign-in until reactivated by an administrator.</p>
+        <form method="post" action="{{ url_for('customer.deactivate_account') }}" onsubmit="return confirm('Deactivate your FEASTLY account?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline-danger btn-sm">Deactivate My Account</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Addresses & Review History -->
+    <div class="col-lg-7">
+      <div class="feastly-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Saved Delivery Addresses</h5>
+        {% if addresses %}
+          <div class="d-grid gap-2 mb-4">
+            {% for addr in addresses %}
+            <div class="p-3 surface-inset d-flex justify-content-between align-items-start">
+              <div>
+                <div class="fw-bold text-white">
+                  {{ addr.label }} &middot; {{ addr.recipient_name }}
+                  {% if addr.is_default %}<span class="badge bg-success ms-1">Default</span>{% endif %}
+                </div>
+                <div class="small text-secondary">{{ addr.formatted() }}</div>
+                <div class="small text-warning">{{ addr.phone }}</div>
+              </div>
+              <div class="d-flex gap-1">
+                {% if not addr.is_default %}
+                <form method="post" action="{{ url_for('customer.set_default_address', addr_id=addr.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-warning btn-sm">Set Default</button>
+                </form>
+                {% endif %}
+                <form method="post" action="{{ url_for('customer.delete_address', addr_id=addr.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <h6 class="fw-bold text-warning mb-3">Add New Address</h6>
+        <form method="post" action="{{ url_for('customer.add_address') }}">
+          {{ address_form.hidden_tag() }}
+          <div class="row g-2">
+            <div class="col-md-4">{{ address_form.label(class="form-select form-select-sm") }}</div>
+            <div class="col-md-4">{{ address_form.recipient_name(class="form-control form-control-sm", placeholder="Recipient Name") }}</div>
+            <div class="col-md-4">{{ address_form.phone(class="form-control form-control-sm", placeholder="Phone") }}</div>
+            <div class="col-12">{{ address_form.address_line1(class="form-control form-control-sm", placeholder="Flat / Street Address") }}</div>
+            <div class="col-md-6">{{ address_form.landmark(class="form-control form-control-sm", placeholder="Landmark (Optional)") }}</div>
+            <div class="col-md-6">{{ address_form.city(class="form-control form-control-sm", placeholder="City") }}</div>
+            <div class="col-md-6">{{ address_form.state(class="form-control form-control-sm", placeholder="State") }}</div>
+            <div class="col-md-6">{{ address_form.postal_code(class="form-control form-control-sm", placeholder="PIN Code") }}</div>
+            <div class="col-12">
+              <div class="form-check mt-1">
+                {{ address_form.is_default(class="form-check-input") }}
+                <label class="form-check-label small text-secondary" for="{{ address_form.is_default.id }}">Set as default address</label>
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-flame btn-sm mt-3">Save Address</button>
+        </form>
+      </div>
+
+      <div class="feastly-card p-4">
+        <h5 class="fw-bold mb-3">My Review History</h5>
+        {% if my_reviews %}
+          {% for rev in my_reviews %}
+          <div class="p-3 surface-inset mb-2">
+            <div class="d-flex justify-content-between align-items-center">
+              <strong class="text-white">{{ rev.restaurant.name }}</strong>
+              <span class="rating-badge"><i class="bi bi-star-fill"></i> {{ rev.restaurant_rating }}</span>
+            </div>
+            <p class="small text-secondary my-2">{{ rev.comment }}</p>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('customer.submit_or_edit_review', order_id=rev.order_id) }}" class="btn btn-outline-warning btn-sm">Edit</a>
+              <form method="post" action="{{ url_for('customer.delete_review', review_id=rev.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="small text-secondary mb-0">You haven't reviewed any orders yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}Your Cart — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-4" id="cart-page-root">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <span class="fire-eyebrow">Order Review</span>
+      <h1 class="fw-bold mb-0"><i class="bi bi-bag-fill text-warning me-2"></i>Your Feast Cart</h1>
+    </div>
+    <a href="{{ url_for('customer.restaurants_list') }}" class="btn btn-gold-outline btn-sm">
+      <i class="bi bi-plus-circle me-1"></i>Add More Dishes
+    </a>
+  </div>
+
+  <!-- Empty Cart State (toggled dynamically when items reach 0) -->
+  <div id="cart-empty-state" class="feastly-card p-5 text-center mb-4 {% if cart.items %}d-none{% endif %}">
+    <i class="bi bi-bag-x fs-1 text-warning mb-3 d-block"></i>
+    <h3 class="fw-bold mb-2">Your cart is empty</h3>
+    <p class="text-secondary mb-4">Explore our curated kitchens and add delicious dishes to your cart.</p>
+    <a href="{{ url_for('customer.restaurants_list') }}" class="btn btn-flame px-4">
+      <i class="bi bi-compass me-1"></i>Browse Restaurants
+    </a>
+  </div>
+
+  <div class="row g-4 {% if not cart.items %}d-none{% endif %}" id="cart-active-layout">
+    <!-- Left Column: Cart Items -->
+    <div class="col-lg-8">
+      <div class="feastly-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-3 border-bottom border-secondary border-opacity-25">
+          <div>
+            <small class="text-secondary d-block">Ordering from</small>
+            <a href="{{ url_for('customer.restaurant_menu', slug=cart.restaurant.slug) if cart.restaurant else url_for('customer.restaurants_list') }}" id="cart-restaurant-link" class="fs-5 fw-bold text-white">
+              {{ cart.restaurant.name if cart.restaurant else '' }}
+            </a>
+          </div>
+          <button type="button" class="btn btn-outline-danger btn-sm" id="clearCartBtn">
+            <i class="bi bi-trash me-1"></i>Clear Cart
+          </button>
+        </div>
+
+        <div id="cart-items-list">
+          {% for ci in cart.items %}
+          {% if ci.menu_item and ci.menu_item.is_available %}
+          <div class="cart-item-row" data-cart-item-id="{{ ci.id }}">
+            <img src="{{ ci.menu_item.image_url or url_for('static', filename='icons/feastly-mark.svg') }}" alt="{{ ci.menu_item.name }}" class="cart-item-thumb">
+            <div class="cart-item-info">
+              <div class="d-flex align-items-center gap-2">
+                <span class="{{ 'veg-dot' if ci.menu_item.is_veg else 'nonveg-dot' }}"></span>
+                <span class="fw-bold text-white text-truncate">{{ ci.menu_item.name }}</span>
+              </div>
+              {% if ci.selected_customization %}
+                <div class="small text-secondary text-truncate">Option: {{ ci.selected_customization }}</div>
+              {% endif %}
+              {% if ci.addons %}
+                <div class="small text-secondary text-truncate">Add-ons: {{ ci.addons|map(attribute='addon')|map(attribute='name')|join(', ') }}</div>
+              {% endif %}
+              {% if ci.special_instructions %}
+                <div class="small text-warning text-truncate">Note: {{ ci.special_instructions }}</div>
+              {% endif %}
+              <div class="small text-secondary mt-1">₹{{ '%.2f'|format(ci.line_unit_price()) }} each</div>
+            </div>
+
+            <div class="cart-item-controls-wrap">
+              <div class="cart-qty-stepper">
+                <button type="button" class="cart-qty-btn" data-cart-action="dec" data-cart-item-id="{{ ci.id }}" aria-label="Decrease quantity of {{ ci.menu_item.name }}">-</button>
+                <span class="cart-qty-val">{{ ci.quantity }}</span>
+                <button type="button" class="cart-qty-btn" data-cart-action="inc" data-cart-item-id="{{ ci.id }}" aria-label="Increase quantity of {{ ci.menu_item.name }}">+</button>
+              </div>
+              <div class="cart-item-total">₹{{ '%.2f'|format(ci.line_total()) }}</div>
+              <button type="button" class="btn btn-outline-danger btn-sm cart-remove-btn" data-cart-action="remove" data-cart-item-id="{{ ci.id }}" aria-label="Remove {{ ci.menu_item.name }}" title="Remove item">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Coupon & Order Summary -->
+    <div class="col-lg-4">
+      <div class="cart-summary-card">
+        <div class="feastly-card p-4 mb-3" id="cart-coupon-box">
+          <h5 class="fw-bold mb-3"><i class="bi bi-ticket-perforated text-warning me-2"></i>Apply Coupon</h5>
+          <div id="coupon-applied-wrap" class="{% if not totals.coupon_code %}d-none{% endif %}">
+            <div class="alert alert-success d-flex justify-content-between align-items-center py-2 mb-0">
+              <span><strong id="applied-coupon-code">{{ totals.coupon_code or '' }}</strong> applied!</span>
+              <button type="button" class="btn btn-sm btn-outline-light" id="removeCouponBtn">Remove</button>
+            </div>
+          </div>
+          <div id="coupon-input-wrap" class="{% if totals.coupon_code %}d-none{% endif %}">
+            <div class="input-group mb-2">
+              <input type="text" id="couponCodeInput" class="form-control" placeholder="Enter code e.g. FEAST50" aria-label="Coupon code">
+              <button type="button" class="btn btn-flame" id="applyCouponBtn">Apply</button>
+            </div>
+            {% if available_coupons %}
+            <div class="mt-2 d-flex flex-wrap gap-1">
+              {% for ac in available_coupons[:4] %}
+                <button type="button" class="btn btn-outline-warning btn-sm font-tech quick-coupon-btn" data-code="{{ ac.code }}">{{ ac.code }}</button>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="feastly-card p-4" id="cart-summary-box">
+          <h5 class="fw-bold mb-3">Bill Details</h5>
+          <div class="d-flex justify-content-between small text-secondary mb-2">
+            <span>Item Subtotal (<span id="bill-item-count">{{ totals.item_count }}</span>)</span>
+            <span class="text-white fw-semibold font-tech" id="bill-subtotal">₹{{ '%.2f'|format(totals.subtotal) }}</span>
+          </div>
+          <div class="d-flex justify-content-between small text-success mb-2 {% if totals.discount_amount <= 0 %}d-none{% endif %}" id="bill-discount-row">
+            <span>Coupon Discount</span>
+            <span class="font-tech" id="bill-discount">-₹{{ '%.2f'|format(totals.discount_amount) }}</span>
+          </div>
+          <div class="d-flex justify-content-between small text-secondary mb-2">
+            <span>Delivery Fee</span>
+            <span class="text-white font-tech" id="bill-delivery">₹{{ '%.2f'|format(totals.delivery_fee) }}</span>
+          </div>
+          <div class="d-flex justify-content-between small text-secondary mb-2">
+            <span>Taxes (5% GST)</span>
+            <span class="text-white font-tech" id="bill-tax">₹{{ '%.2f'|format(totals.tax_amount) }}</span>
+          </div>
+          <div class="d-flex justify-content-between small text-secondary mb-3">
+            <span>Platform Fee</span>
+            <span class="text-white font-tech" id="bill-platform">₹{{ '%.2f'|format(totals.platform_fee) }}</span>
+          </div>
+          <hr class="fire-divider my-3">
+          <div class="d-flex justify-content-between fs-5 fw-bold mb-4">
+            <span>To Pay</span>
+            <span class="text-warning font-tech" id="bill-total">₹{{ '%.2f'|format(totals.total_amount) }}</span>
+          </div>
+          <a
+            href="{{ url_for('customer.checkout') }}"
+            id="cart-checkout-btn"
+            class="btn btn-flame w-100 py-2 {% if not cart.items %}disabled{% endif %}"
+            {% if not cart.items %}aria-disabled="true" tabindex="-1"{% endif %}
+          >
+            Proceed to Checkout &middot; <span id="cart-checkout-amount">₹{{ '%.2f'|format(totals.total_amount) }}</span>
+            <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

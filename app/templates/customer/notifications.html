@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Notifications — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="fw-bold mb-0"><i class="bi bi-bell-fill text-warning me-2"></i>Notifications</h1>
+    <button type="button" class="btn btn-gold-outline btn-sm" id="markAllReadBtn">Mark All Read</button>
+  </div>
+
+  {% if notifications %}
+    <div class="d-grid gap-2">
+      {% for n in notifications %}
+      <div class="feastly-card p-3 {% if not n.is_read %}border-warning{% endif %}">
+        <div class="d-flex justify-content-between">
+          <h6 class="fw-bold mb-1 text-white">{{ n.title }} {% if not n.is_read %}<span class="badge bg-warning text-dark ms-1">New</span>{% endif %}</h6>
+          <small class="text-secondary">{{ n.created_at.strftime('%d %b, %I:%M %p') }}</small>
+        </div>
+        <p class="small text-secondary mb-1">{{ n.message }}</p>
+        {% if n.link_url %}<a href="{{ n.link_url }}" class="small text-warning">View details &rarr;</a>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="feastly-card p-5 text-center text-secondary">No notifications yet.</div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('markAllReadBtn')?.addEventListener('click', async () => {
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const r = await fetch('/api/notifications/mark-read', { method: 'POST', headers: { 'X-CSRFToken': csrf } });
+  if (r.ok) window.location.reload();
+});
+</script>
+{% endblock %}

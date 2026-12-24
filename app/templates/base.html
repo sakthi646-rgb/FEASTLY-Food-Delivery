@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}FEASTLY — Cravings Delivered.{% endblock %}</title>
+
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/feastly-mark.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/fire-theme.css', v='20261224') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/fire-intro.css', v='20261224') }}" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
+</head>
+{% set is_dash = request.blueprint in ['admin', 'restaurant', 'delivery'] %}
+{% set is_auth = request.blueprint == 'auth' %}
+<body
+  class="{% if is_dash %}is-dashboard-view{% elif is_auth %}is-auth-view{% endif %}"
+  data-enable-auto-intro="{{ '1' if request.endpoint == 'customer.home' else '0' }}"
+>
+  <!-- Non-blocking Ambient Fire Background Layer -->
+  <div class="fire-bg-stage" aria-hidden="true"></div>
+
+  {% include 'components/fire_intro.html' %}
+  {% if request.endpoint == 'customer.home' %}
+  <script>
+    (function () {
+      try {
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var seen = sessionStorage.getItem('feastly_fire_intro_seen_v1') === '1';
+        if (!reduced && !seen) {
+          var tpl = document.getElementById('feastly-intro-template');
+          if (tpl) document.body.prepend(tpl.content.cloneNode(true));
+        }
+      } catch (e) {}
+    })();
+  </script>
+  {% endif %}
+  {% block intro_overlay %}{% endblock %}
+
+  <!-- Dark Glassmorphism Navigation Bar -->
+  <nav class="navbar navbar-expand-xl sticky-top feastly-navbar">
+    <div class="container">
+      <div class="navbar-left-cluster">
+        <a class="navbar-brand" href="{{ url_for('customer.home') }}">
+          <span class="navbar-brand-emblem">
+            <img src="{{ url_for('static', filename='icons/feastly-mark.svg') }}" alt="FEASTLY" width="34" height="34">
+          </span>
+          <span class="brand-wordmark">FEASTLY</span>
+        </a>
+
+        <button type="button" class="location-pill d-none d-sm-inline-flex" data-bs-toggle="modal" data-bs-target="#locationModal" aria-label="Select delivery location">
+          <i class="bi bi-geo-alt-fill text-warning"></i>
+          <span class="current-location-label text-truncate" style="max-width: 140px;">{{ delivery_location }}</span>
+          <i class="bi bi-chevron-down small text-secondary"></i>
+        </button>
+      </div>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#feastlyNavbarContent" aria-controls="feastlyNavbarContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="feastlyNavbarContent">
+        <form class="nav-search-wrap my-2 my-xl-0 ms-xl-2" action="{{ url_for('customer.restaurants_list') }}" method="get">
+          <i class="bi bi-search nav-search-icon"></i>
+          <input class="form-control nav-search-input" type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search dishes or kitchens..." aria-label="Search restaurants and dishes">
+        </form>
+
+        <ul class="navbar-nav navbar-nav-cluster ms-xl-auto">
+          <li class="nav-item">
+            <a class="nav-link feastly-nav-link {% if request.endpoint == 'customer.home' %}active{% endif %}" href="{{ url_for('customer.home') }}">Home</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link feastly-nav-link {% if request.endpoint == 'customer.restaurants_list' %}active{% endif %}" href="{{ url_for('customer.restaurants_list') }}">Restaurants</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link feastly-nav-link {% if request.endpoint == 'customer.offers' %}active{% endif %}" href="{{ url_for('customer.offers') }}">Offers</a>
+          </li>
+          {% if current_user.is_authenticated %}
+          <li class="nav-item">
+            <a class="nav-link feastly-nav-link {% if request.endpoint == 'customer.favorites' %}active{% endif %}" href="{{ url_for('customer.favorites') }}">Favorites</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link feastly-nav-link {% if request.endpoint == 'customer.my_orders' %}active{% endif %}" href="{{ url_for('customer.my_orders') }}">My Orders</a>
+          </li>
+          {% endif %}
+
+          <li class="nav-item ms-xl-1">
+            <button type="button" class="btn-cart-nav" data-bs-toggle="offcanvas" data-bs-target="#cartSidebar" aria-controls="cartSidebar">
+              <i class="bi bi-bag-fill"></i>
+              <span>Cart</span>
+              <span class="badge rounded-pill bg-danger cart-count-badge {% if cart_count == 0 %}is-zero{% endif %}">{{ cart_count }}</span>
+            </button>
+          </li>
+
+          {% if current_user.is_authenticated %}
+          <li class="nav-item dropdown ms-xl-1">
+            <a class="nav-link dropdown-toggle nav-profile-trigger" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              {% if current_user.profile_image %}
+                <img src="{{ current_user.profile_image }}" alt="{{ current_user.full_name }}" class="nav-profile-avatar">
+              {% else %}
+                <span class="nav-profile-avatar">{{ current_user.full_name[:1]|upper }}</span>
+              {% endif %}
+              <span class="small fw-semibold">{{ current_user.full_name.split()[0] }}</span>
+              {% if unread_notifications > 0 %}
+                <span class="badge rounded-pill bg-warning text-dark">{{ unread_notifications }}</span>
+              {% endif %}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li class="px-3 py-2 border-bottom border-secondary border-opacity-25">
+                <div class="fw-semibold small text-white">{{ current_user.full_name }}</div>
+                <div class="text-secondary" style="font-size:0.75rem;">{{ current_user.role|replace('_', ' ')|title }}</div>
+              </li>
+              {% if current_user.role == 'restaurant_owner' %}
+                <li><a class="dropdown-item text-warning fw-semibold" href="{{ url_for('restaurant.dashboard') }}"><i class="bi bi-shop me-2"></i>Restaurant Dashboard</a></li>
+              {% elif current_user.role == 'delivery_partner' %}
+                <li><a class="dropdown-item text-warning fw-semibold" href="{{ url_for('delivery.dashboard') }}"><i class="bi bi-bicycle me-2"></i>Delivery Dashboard</a></li>
+              {% elif current_user.role == 'admin' %}
+                <li><a class="dropdown-item text-warning fw-semibold" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-shield-lock me-2"></i>Admin Panel</a></li>
+              {% endif %}
+              <li><a class="dropdown-item" href="{{ url_for('customer.profile') }}"><i class="bi bi-person me-2"></i>My Profile</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('customer.my_orders') }}"><i class="bi bi-receipt me-2"></i>My Orders</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('customer.notifications') }}"><i class="bi bi-bell me-2"></i>Notifications {% if unread_notifications > 0 %}<span class="badge bg-warning text-dark ms-1">{{ unread_notifications }}</span>{% endif %}</a></li>
+              <li><hr class="dropdown-divider border-secondary border-opacity-25"></li>
+              <li>
+                <form method="post" action="{{ url_for('auth.logout') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+                </form>
+              </li>
+            </ul>
+          </li>
+          {% else %}
+          <li class="nav-item ms-xl-1 d-flex gap-2 mt-2 mt-xl-0">
+            <a href="{{ url_for('auth.login') }}" class="btn btn-gold-outline btn-sm px-3">Login</a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-flame btn-sm px-3">Register</a>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container mt-3">
+        {% for category, msg in messages %}
+          <div class="alert alert-{{ category if category in ['success','danger','warning','info'] else 'info' }} alert-dismissible fade show rounded-3 border-0 shadow-sm" role="alert">
+            {{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Main Content -->
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Cinematic Footer -->
+  <footer class="feastly-footer">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="navbar-brand-emblem">
+              <img src="{{ url_for('static', filename='icons/feastly-mark.svg') }}" alt="FEASTLY" width="34" height="34">
+            </span>
+            <span class="brand-wordmark fs-4">FEASTLY</span>
+          </div>
+          <p class="text-secondary small mb-3">
+            Cravings Delivered. Curating top-rated kitchens across Chennai with real-time order tracking and secure Razorpay &amp; COD checkout.
+          </p>
+          <p class="small text-secondary mb-3">
+            Built by <span class="text-white fw-semibold">{{ APP_DEVELOPER }}</span> &middot; Student Code <span class="text-warning font-tech">{{ APP_STUDENT_CODE }}</span>
+          </p>
+          <button type="button" class="btn btn-gold-outline btn-sm" data-replay-intro>
+            <i class="bi bi-fire me-1"></i>Replay Fire Intro
+          </button>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h6 class="text-white fw-semibold mb-3">Explore</h6>
+          <ul class="list-unstyled small text-secondary d-grid gap-2">
+            <li><a href="{{ url_for('customer.restaurants_list') }}" class="text-decoration-none text-secondary">All Restaurants</a></li>
+            <li><a href="{{ url_for('customer.offers') }}" class="text-decoration-none text-secondary">Discover Offers</a></li>
+            <li><a href="{{ url_for('customer.restaurants_list', fast_delivery='1') }}" class="text-decoration-none text-secondary">Fast Delivery</a></li>
+            <li><a href="{{ url_for('customer.restaurants_list', veg_only='1') }}" class="text-decoration-none text-secondary">Pure Veg Kitchens</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-lg-3">
+          <h6 class="text-white fw-semibold mb-3">Partner With Us</h6>
+          <ul class="list-unstyled small text-secondary d-grid gap-2">
+            <li><a href="{{ url_for('auth.register') }}" class="text-decoration-none text-secondary">Register Restaurant</a></li>
+            <li><a href="{{ url_for('auth.register') }}" class="text-decoration-none text-secondary">Become a Delivery Partner</a></li>
+            <li><a href="{{ url_for('auth.login') }}" class="text-decoration-none text-secondary">Partner Sign In</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-3">
+          <h6 class="text-white fw-semibold mb-3">Operating Standard</h6>
+          <p class="small text-secondary mb-2"><i class="bi bi-clock text-warning me-1"></i> {{ now_ist().strftime('%I:%M %p IST') }} ({{ APP_TIMEZONE or 'Asia/Kolkata' }})</p>
+          <p class="small text-secondary mb-0"><i class="bi bi-shield-check text-success me-1"></i> Bcrypt &amp; CSRF Protected Checkout</p>
+        </div>
+      </div>
+      <hr class="fire-divider my-4">
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center small text-secondary gap-2">
+        <span>&copy; {{ now_ist().year }} FEASTLY Food Delivery Platform.</span>
+        <span>Python 3.13 &middot; Flask &middot; MySQL 8.0 &middot; Socket.IO</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile quick navigation">
+    <a href="{{ url_for('customer.home') }}" class="{% if request.endpoint == 'customer.home' %}active{% endif %}">
+      <i class="bi bi-house-fill fs-5"></i><span>Home</span>
+    </a>
+    <a href="{{ url_for('customer.restaurants_list') }}" class="{% if request.endpoint == 'customer.restaurants_list' %}active{% endif %}">
+      <i class="bi bi-compass-fill fs-5"></i><span>Explore</span>
+    </a>
+    <a href="{{ url_for('customer.offers') }}" class="{% if request.endpoint == 'customer.offers' %}active{% endif %}">
+      <i class="bi bi-percent fs-5"></i><span>Offers</span>
+    </a>
+    <a href="{{ url_for('customer.view_cart') if current_user.is_authenticated else url_for('auth.login') }}">
+      <i class="bi bi-bag-fill fs-5"></i><span>Cart (<span class="cart-count-badge">{{ cart_count }}</span>)</span>
+    </a>
+    <a href="{{ url_for('customer.my_orders') if current_user.is_authenticated else url_for('auth.login') }}">
+      <i class="bi bi-person-circle fs-5"></i><span>Account</span>
+    </a>
+  </nav>
+
+  <!-- Location Selector Modal -->
+  <div class="modal fade" id="locationModal" tabindex="-1" aria-labelledby="locationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border">
+        <div class="modal-header border-secondary border-opacity-25">
+          <h5 class="modal-title" id="locationModalLabel"><i class="bi bi-geo-alt-fill text-warning me-2"></i>Select Delivery Location</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-secondary mb-3">Choose your delivery neighborhood to view accurate delivery times.</p>
+          <div class="d-grid gap-2">
+            {% for area in ['Chennai, T. Nagar', 'Chennai, Anna Nagar', 'Chennai, Adyar', 'Chennai, Velachery', 'Chennai, Nungambakkam', 'Chennai, OMR Thoraipakkam'] %}
+            <button type="button" class="btn btn-outline-secondary text-start text-white select-location-opt" data-location="{{ area }}" data-bs-dismiss="modal">
+              <i class="bi bi-pin-map text-warning me-2"></i>{{ area }}
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offcanvas Cart Sidebar -->
+  <div class="offcanvas offcanvas-end text-white border-start" tabindex="-1" id="cartSidebar" aria-labelledby="cartSidebarLabel">
+    <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+      <h5 class="offcanvas-title fw-bold" id="cartSidebarLabel"><i class="bi bi-bag-check-fill text-warning me-2"></i>Your Feast Cart</h5>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column">
+      <div id="cart-sidebar-body" class="flex-grow-1 overflow-auto">
+        <div class="skeleton rounded-3 mb-2" style="height:64px;"></div>
+        <div class="skeleton rounded-3" style="height:64px;"></div>
+      </div>
+      <div id="cart-sidebar-footer" class="pt-3 border-top border-secondary border-opacity-25"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="feastly-toast-container" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="{{ url_for('static', filename='js/theme.js', v='20261224') }}"></script>
+  <script src="{{ url_for('static', filename='js/fire-effects.js', v='20261224') }}"></script>
+  <script src="{{ url_for('static', filename='js/fire-shaders.js', v='20261224') }}"></script>
+  <script src="{{ url_for('static', filename='js/fire-particles.js', v='20261224') }}"></script>
+  <script src="{{ url_for('static', filename='js/fire-intro.js', v='20261224') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js', v='20261224') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}My Orders — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <span class="text-warning small fw-semibold text-uppercase">Order History</span>
+      <h1 class="fw-bold mb-0">My Orders</h1>
+    </div>
+    <a href="{{ url_for('customer.restaurants_list') }}" class="btn btn-flame btn-sm">Order Again</a>
+  </div>
+
+  {% if orders %}
+    <div class="row g-3">
+      {% for o in orders %}
+      <div class="col-12">
+        <div class="feastly-card p-4">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <span class="fw-bold text-warning font-tech">{{ o.order_number }}</span>
+                <span class="badge {% if o.status == 'Delivered' %}bg-success{% elif o.status in ['Cancelled', 'Rejected'] %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ o.status }}</span>
+              </div>
+              <div class="fw-bold fs-5 text-white mt-1">{{ o.restaurant.name }}</div>
+              <div class="small text-secondary">{{ o.created_at.strftime('%d %b %Y, %I:%M %p') }} &middot; {{ o.payment_method|upper }} ({{ o.payment_status|upper }})</div>
+            </div>
+            <div class="text-md-end">
+              <div class="fs-5 fw-bold text-warning">₹{{ '%.2f'|format(o.total_amount) }}</div>
+              <div class="d-flex flex-wrap gap-2 mt-2 justify-content-md-end">
+                <a href="{{ url_for('customer.order_tracking', order_id=o.id) }}" class="btn btn-flame btn-sm">Track Order</a>
+                <a href="{{ url_for('customer.download_invoice', order_id=o.id) }}" target="_blank" class="btn btn-gold-outline btn-sm">Invoice</a>
+                <form method="post" action="{{ url_for('customer.reorder', order_id=o.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-secondary btn-sm text-white">Reorder</button>
+                </form>
+                {% if o.status == 'Delivered' %}
+                  <a href="{{ url_for('customer.submit_or_edit_review', order_id=o.id) }}" class="btn btn-outline-warning btn-sm">
+                    {{ 'Edit Review' if o.review else 'Rate Order' }}
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="small text-secondary border-top border-secondary border-opacity-25 pt-2">
+            {% for oi in o.items %}
+              <span class="me-3">{{ oi.quantity }} &times; {{ oi.item_name_snapshot }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="feastly-card p-5 text-center">
+      <i class="bi bi-receipt fs-1 text-warning mb-3 d-block"></i>
+      <h4 class="fw-bold">No orders yet</h4>
+      <p class="text-secondary mb-4">Your delicious meals will appear here once you place an order.</p>
+      <a href="{{ url_for('customer.restaurants_list') }}" class="btn btn-flame">Explore Restaurants</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

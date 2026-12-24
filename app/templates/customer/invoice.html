@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Invoice {{ order.order_number }} — FEASTLY</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="bg-light text-dark p-4">
+  <div class="container bg-white p-4 p-md-5 rounded shadow-sm" style="max-width: 780px;">
+    <div class="d-flex justify-content-between align-items-start mb-4">
+      <div>
+        <h2 class="fw-bold mb-0" style="color:#FF4500;">FEASTLY</h2>
+        <small class="text-muted">Cravings Delivered. &middot; Tax Invoice</small>
+      </div>
+      <div class="text-end">
+        <div class="fw-bold">Order #{{ order.order_number }}</div>
+        <div class="small text-muted">{{ order.created_at.strftime('%d %b %Y, %I:%M %p') }} UTC</div>
+        <button class="btn btn-dark btn-sm mt-2 no-print" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+
+    <div class="row mb-4">
+      <div class="col-6">
+        <div class="small text-muted fw-bold">RESTAURANT</div>
+        <div class="fw-semibold">{{ order.restaurant.name }}</div>
+        <div class="small text-muted">{{ order.restaurant.address }}, {{ order.restaurant.city }}</div>
+      </div>
+      <div class="col-6 text-end">
+        <div class="small text-muted fw-bold">DELIVER TO</div>
+        <div class="fw-semibold">{{ order.delivery_recipient_name }}</div>
+        <div class="small text-muted">{{ order.delivery_address_snapshot }}</div>
+        <div class="small text-muted">Phone: {{ order.delivery_phone }}</div>
+      </div>
+    </div>
+
+    <table class="table table-bordered">
+      <thead class="table-light">
+        <tr>
+          <th>Dish</th>
+          <th class="text-center">Qty</th>
+          <th class="text-end">Unit Price</th>
+          <th class="text-end">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for oi in order.items %}
+        <tr>
+          <td>
+            {{ oi.item_name_snapshot }}
+            {% if oi.selected_customization %}<div class="small text-muted">{{ oi.selected_customization }}</div>{% endif %}
+          </td>
+          <td class="text-center">{{ oi.quantity }}</td>
+          <td class="text-end">₹{{ '%.2f'|format(oi.unit_price_snapshot) }}</td>
+          <td class="text-end">₹{{ '%.2f'|format(oi.total_price) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="row justify-content-end">
+      <div class="col-md-5">
+        <div class="d-flex justify-content-between small mb-1"><span>Subtotal</span><span>₹{{ '%.2f'|format(order.subtotal) }}</span></div>
+        <div class="d-flex justify-content-between small mb-1"><span>Discount</span><span>-₹{{ '%.2f'|format(order.discount_amount) }}</span></div>
+        <div class="d-flex justify-content-between small mb-1"><span>Delivery Fee</span><span>₹{{ '%.2f'|format(order.delivery_fee) }}</span></div>
+        <div class="d-flex justify-content-between small mb-1"><span>GST (5%)</span><span>₹{{ '%.2f'|format(order.tax_amount) }}</span></div>
+        <div class="d-flex justify-content-between small mb-2"><span>Platform Fee</span><span>₹{{ '%.2f'|format(order.platform_fee) }}</span></div>
+        <hr>
+        <div class="d-flex justify-content-between fw-bold fs-5"><span>Total</span><span>₹{{ '%.2f'|format(order.total_amount) }}</span></div>
+        <div class="small text-muted mt-1">Payment: {{ order.payment_method|upper }} ({{ order.payment_status|upper }})</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Coupons — Admin — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include 'admin/_sidebar.html' %}
+  <div class="flex-grow-1 p-4">
+    <h2 class="fw-bold mb-4">Manage Platform Coupons</h2>
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <form method="post" class="feastly-card p-4">
+          {{ form.hidden_tag() }}
+          <h5 class="fw-bold mb-3">Create Coupon</h5>
+          <div class="mb-2"><label class="form-label small text-secondary">Code</label>{{ form.code(class="form-control form-control-sm") }}</div>
+          <div class="mb-2"><label class="form-label small text-secondary">Title</label>{{ form.title(class="form-control form-control-sm") }}</div>
+          <div class="mb-2"><label class="form-label small text-secondary">Description</label>{{ form.description(class="form-control form-control-sm") }}</div>
+          <div class="row g-2 mb-2">
+            <div class="col-6"><label class="form-label small text-secondary">Type</label>{{ form.discount_type(class="form-select form-select-sm") }}</div>
+            <div class="col-6"><label class="form-label small text-secondary">Value</label>{{ form.discount_value(class="form-control form-control-sm") }}</div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6"><label class="form-label small text-secondary">Max Disc</label>{{ form.max_discount_amount(class="form-control form-control-sm") }}</div>
+            <div class="col-6"><label class="form-label small text-secondary">Min Order</label>{{ form.min_order_amount(class="form-control form-control-sm") }}</div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6"><label class="form-label small text-secondary">Per User</label>{{ form.per_user_limit(class="form-control form-control-sm") }}</div>
+            <div class="col-6"><label class="form-label small text-secondary">Valid Days</label>{{ form.valid_days(class="form-control form-control-sm") }}</div>
+          </div>
+          <button type="submit" class="btn btn-flame w-100">Create Coupon</button>
+        </form>
+      </div>
+      <div class="col-lg-8">
+        <div class="feastly-card p-4">
+          <table class="table table-dark-feastly align-middle">
+            <thead><tr><th>Code</th><th>Title</th><th>Used</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for c in coupons %}
+              <tr>
+                <td class="font-tech text-warning fw-bold">{{ c.code }}</td>
+                <td>{{ c.title }}</td>
+                <td>{{ c.used_count }}</td>
+                <td><span class="badge {{ 'bg-success' if c.is_active else 'bg-secondary' }}">{{ 'Active' if c.is_active else 'Inactive' }}</span></td>
+                <td>
+                  <form method="post" action="{{ url_for('admin.toggle_coupon', coupon_id=c.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm text-white">Toggle</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

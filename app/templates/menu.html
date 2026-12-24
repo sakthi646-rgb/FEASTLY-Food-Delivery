@@ -1,0 +1,337 @@
+{% extends 'base.html' %}
+{% block title %}{{ restaurant.name }} — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <!-- Restaurant Header Banner -->
+  <div class="feastly-card mb-4 overflow-hidden">
+    <div class="row g-0 align-items-center">
+      <div class="col-lg-5 position-relative">
+        <img
+          src="{{ restaurant.cover_image_url or url_for('static', filename='icons/feastly-mark.svg') }}"
+          alt="{{ restaurant.name }}"
+          class="w-100 object-fit-cover"
+          style="height: 270px;"
+        >
+        {% if not restaurant.is_open_now %}
+          <div class="status-badge-closed">CURRENTLY CLOSED</div>
+        {% endif %}
+      </div>
+      <div class="col-lg-7 p-4 p-lg-5">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div>
+            <span class="badge bg-warning text-dark mb-2">{{ restaurant.veg_classification|replace('_', ' ')|upper }}</span>
+            <h1 class="fw-bold mb-1">{{ restaurant.name }}</h1>
+          </div>
+          <button
+            type="button"
+            class="btn btn-outline-secondary rounded-circle fav-heart-btn position-static {% if is_fav_restaurant %}active{% endif %}"
+            data-restaurant-id="{{ restaurant.id }}"
+            aria-label="Favorite restaurant"
+          >
+            <i class="bi {% if is_fav_restaurant %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+          </button>
+        </div>
+        <p class="text-secondary mb-3">{{ restaurant.description or restaurant.cuisine_type }}</p>
+        <div class="d-flex flex-wrap gap-3 small mb-3">
+          <span class="rating-badge"><i class="bi bi-star-fill"></i> {{ '%.1f'|format(restaurant.average_rating) }} ({{ restaurant.review_count }} reviews)</span>
+          <span><i class="bi bi-clock text-warning me-1"></i> {{ restaurant.estimated_delivery_mins }} mins</span>
+          <span><i class="bi bi-bicycle text-warning me-1"></i> Delivery: {{ 'FREE' if restaurant.delivery_fee == 0 else '₹' ~ ('%.0f'|format(restaurant.delivery_fee)) }}</span>
+          <span><i class="bi bi-bag text-warning me-1"></i> Min Order: ₹{{ '%.0f'|format(restaurant.minimum_order_amount) }}</span>
+        </div>
+        <div class="small text-secondary">
+          <i class="bi bi-geo-alt text-warning me-1"></i> {{ restaurant.address }}, {{ restaurant.city }} &middot;
+          <i class="bi bi-door-open text-warning ms-2 me-1"></i> Hours: {{ restaurant.operating_hours_label }} IST
+          {% if restaurant.is_open_now %}
+            <span class="badge bg-success ms-2">Open Now</span>
+          {% else %}
+            <span class="badge bg-danger ms-2">Closed</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Coupons Strip -->
+  {% if coupons %}
+  <div class="d-flex gap-3 overflow-auto pb-2 mb-4">
+    {% for c in coupons %}
+    <div class="feastly-card px-3 py-2 flex-shrink-0" style="min-width: 240px; border-color: rgba(255,184,0,0.35);">
+      <div class="fw-bold text-warning small font-tech"><i class="bi bi-ticket-perforated me-1"></i>{{ c.code }}</div>
+      <div class="small text-white">{{ c.title }}</div>
+      <div class="text-secondary" style="font-size:0.75rem;">Min order ₹{{ '%.0f'|format(c.min_order_amount) }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Menu Filter Bar -->
+  <div class="feastly-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-6">
+        <input type="search" name="q" value="{{ menu_search }}" class="form-control form-control-sm" placeholder="Search within {{ restaurant.name }} menu...">
+      </div>
+      <div class="col-auto">
+        <label class="form-check m-0">
+          <input class="form-check-input" type="checkbox" name="veg" value="1" {% if veg_filter %}checked{% endif %} onchange="this.form.submit()">
+          <span class="form-check-label small">Veg Only</span>
+        </label>
+      </div>
+      <div class="col-auto ms-auto d-flex gap-2">
+        {% if menu_search or veg_filter %}
+          <a href="{{ url_for('customer.restaurant_menu', slug=restaurant.slug) }}" class="btn btn-outline-secondary btn-sm text-white">Clear</a>
+        {% endif %}
+        <button type="submit" class="btn btn-flame btn-sm">Search Menu</button>
+      </div>
+    </form>
+    {% if categories %}
+    <div class="d-flex flex-wrap gap-2 mt-3 pt-2 border-top border-secondary border-opacity-25">
+      {% for cat in categories %}
+        <a href="#cat-{{ cat.id }}" class="btn btn-sm btn-outline-secondary text-white rounded-pill">{{ cat.name }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Categorized Menu Items -->
+  {% macro render_dish_row(item) %}
+  <div class="col-md-6">
+    <div class="feastly-card p-3 h-100 d-flex gap-3 align-items-center">
+      <img
+        src="{{ item.image_url or url_for('static', filename='icons/feastly-mark.svg') }}"
+        alt="{{ item.name }}"
+        class="rounded-3 object-fit-cover flex-shrink-0"
+        style="width:110px;height:110px;"
+        loading="lazy"
+      >
+      <div class="flex-grow-1 min-w-0">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="{{ 'veg-dot' if item.is_veg else 'nonveg-dot' }}"></span>
+          <h6 class="fw-bold mb-0 text-truncate">{{ item.name }}</h6>
+          {% if item.is_bestseller %}<span class="badge bg-warning text-dark" style="font-size:0.65rem;">BESTSELLER</span>{% endif %}
+        </div>
+        <p class="small text-secondary mb-2 text-truncate">{{ item.description }}</p>
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <span class="fw-bold text-warning">₹{{ '%.0f'|format(item.effective_price) }}</span>
+            {% if item.has_discount %}
+              <span class="small text-secondary text-decoration-line-through ms-1">₹{{ '%.0f'|format(item.price) }}</span>
+            {% endif %}
+          </div>
+          <div class="d-flex gap-2 align-items-center">
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary text-white fav-heart-btn position-static"
+              style="width:32px;height:32px;"
+              data-item-id="{{ item.id }}"
+              aria-label="Favorite dish"
+            >
+              <i class="bi {% if item.id in fav_item_ids %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+            </button>
+            {% if item.is_available and restaurant.is_open_now %}
+              <button
+                type="button"
+                class="btn btn-flame btn-sm open-dish-modal-btn"
+                data-item-id="{{ item.id }}"
+                data-item-name="{{ item.name }}"
+                data-item-desc="{{ item.description or '' }}"
+                data-item-price="{{ '%.2f'|format(item.effective_price) }}"
+                data-item-img="{{ item.image_url or url_for('static', filename='icons/feastly-mark.svg') }}"
+                data-item-options='{{ (item.customization_options or {})|tojson }}'
+              >
+                <i class="bi bi-plus-lg"></i> Add
+              </button>
+              <script type="application/json" id="addons-json-{{ item.id }}">
+                [{% for a in item.addons if a.is_available %}{"id": {{ a.id }}, "name": {{ a.name|tojson }}, "price": "{{ '%.2f'|format(a.price) }}"}{% if not loop.last %},{% endif %}{% endfor %}]
+              </script>
+            {% else %}
+              <span class="badge bg-secondary">Unavailable</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endmacro %}
+
+  {% for cat in categories %}
+    {% set cat_items = items_by_category.get(cat.id, []) %}
+    {% if cat_items %}
+      <section id="cat-{{ cat.id }}" class="mb-5">
+        <h3 class="fw-bold mb-3">{{ cat.name }} <span class="text-secondary fs-6">({{ cat_items|length }})</span></h3>
+        <div class="row g-3">
+          {% for item in cat_items %}{{ render_dish_row(item) }}{% endfor %}
+        </div>
+      </section>
+    {% endif %}
+  {% endfor %}
+
+  {% if uncategorized %}
+    <section class="mb-5">
+      <h3 class="fw-bold mb-3">More Dishes</h3>
+      <div class="row g-3">
+        {% for item in uncategorized %}{{ render_dish_row(item) }}{% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Customer Reviews -->
+  <section class="mt-5">
+    <h3 class="fw-bold mb-3">Customer Reviews</h3>
+    {% if reviews %}
+      <div class="row g-3">
+        {% for rev in reviews %}
+        <div class="col-md-4">
+          <div class="feastly-card p-3 h-100">
+            <div class="d-flex justify-content-between mb-2">
+              <span class="fw-semibold">{{ rev.customer.full_name }}</span>
+              <span class="rating-badge"><i class="bi bi-star-fill"></i> {{ rev.restaurant_rating }}</span>
+            </div>
+            <p class="small text-secondary mb-0">{{ rev.comment or 'Delicious food!' }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="feastly-card p-4 text-secondary small">No reviews yet. Be the first to review after your order!</div>
+    {% endif %}
+  </section>
+</div>
+
+<!-- Food Preview & Customization Modal -->
+<div class="modal fade" id="dishPreviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content bg-dark border border-secondary text-white">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title fw-bold" id="modalDishName">Customize Dish</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <img id="modalDishImg" src="" alt="" class="w-100 rounded-3 object-fit-cover mb-3" style="height:180px;">
+        <p id="modalDishDesc" class="small text-secondary mb-3"></p>
+
+        <div id="modalCustomizationsWrap" class="mb-3"></div>
+        <div id="modalAddonsWrap" class="mb-3"></div>
+
+        <div class="mb-3">
+          <label class="form-label small text-secondary">Special Cooking Instructions</label>
+          <input type="text" id="modalSpecialInst" class="form-control form-control-sm" placeholder="e.g. Less spicy, extra crispy...">
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm text-white" id="modalQtyMinus">-</button>
+            <span class="fw-bold px-2" id="modalQtyVal">1</span>
+            <button type="button" class="btn btn-outline-secondary btn-sm text-white" id="modalQtyPlus">+</button>
+          </div>
+          <button type="button" class="btn btn-flame px-4" id="modalConfirmAddBtn">
+            Add &middot; ₹<span id="modalTotalPrice">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  const modalEl = document.getElementById('dishPreviewModal');
+  if (!modalEl) return;
+  const bsModal = new bootstrap.Modal(modalEl);
+  let activeItemId = null;
+  let basePrice = 0;
+  let qty = 1;
+
+  function recalcModalTotal() {
+    let addonSum = 0;
+    document.querySelectorAll('.modal-addon-check:checked').forEach((chk) => {
+      addonSum += parseFloat(chk.dataset.price || '0');
+    });
+    const total = (basePrice + addonSum) * qty;
+    document.getElementById('modalTotalPrice').textContent = total.toFixed(2);
+    document.getElementById('modalQtyVal').textContent = qty;
+  }
+
+  document.querySelectorAll('.open-dish-modal-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeItemId = Number(btn.dataset.itemId);
+      basePrice = parseFloat(btn.dataset.itemPrice);
+      qty = 1;
+      document.getElementById('modalDishName').textContent = btn.dataset.itemName;
+      document.getElementById('modalDishDesc').textContent = btn.dataset.itemDesc;
+      document.getElementById('modalDishImg').src = btn.dataset.itemImg;
+      document.getElementById('modalSpecialInst').value = '';
+
+      // Customizations
+      const custWrap = document.getElementById('modalCustomizationsWrap');
+      custWrap.innerHTML = '';
+      try {
+        const optsObj = JSON.parse(btn.dataset.itemOptions || '{}');
+        const entries = Object.entries(optsObj);
+        if (entries.length > 0) {
+          const [label, vals] = entries[0];
+          if (Array.isArray(vals) && vals.length > 0) {
+            custWrap.innerHTML = `<label class="form-label small text-warning fw-semibold">${label}</label>` +
+              vals.map((v, i) => `
+                <div class="form-check">
+                  <input class="form-check-input modal-cust-radio" type="radio" name="custOpt" value="${v}" id="cust_${i}" ${i === 0 ? 'checked' : ''}>
+                  <label class="form-check-label small" for="cust_${i}">${v}</label>
+                </div>`).join('');
+          }
+        }
+      } catch (e) {}
+
+      // Addons
+      const addonsWrap = document.getElementById('modalAddonsWrap');
+      addonsWrap.innerHTML = '';
+      const jsonScript = document.getElementById(`addons-json-${activeItemId}`);
+      if (jsonScript) {
+        try {
+          const addons = JSON.parse(jsonScript.textContent || '[]');
+          if (addons.length > 0) {
+            addonsWrap.innerHTML = `<label class="form-label small text-warning fw-semibold">Optional Add-ons</label>` +
+              addons.map((a) => `
+                <div class="form-check d-flex justify-content-between">
+                  <div>
+                    <input class="form-check-input modal-addon-check" type="checkbox" value="${a.id}" data-price="${a.price}" id="addon_${a.id}">
+                    <label class="form-check-label small" for="addon_${a.id}">${a.name}</label>
+                  </div>
+                  <span class="small text-secondary">+₹${a.price}</span>
+                </div>`).join('');
+            addonsWrap.querySelectorAll('.modal-addon-check').forEach((c) => {
+              c.addEventListener('change', recalcModalTotal);
+            });
+          }
+        } catch (e) {}
+      }
+
+      recalcModalTotal();
+      bsModal.show();
+    });
+  });
+
+  document.getElementById('modalQtyMinus').addEventListener('click', () => {
+    if (qty > 1) { qty--; recalcModalTotal(); }
+  });
+  document.getElementById('modalQtyPlus').addEventListener('click', () => {
+    if (qty < 20) { qty++; recalcModalTotal(); }
+  });
+
+  document.getElementById('modalConfirmAddBtn').addEventListener('click', async () => {
+    const selectedCust = document.querySelector('.modal-cust-radio:checked');
+    const addonIds = Array.from(document.querySelectorAll('.modal-addon-check:checked')).map((c) => Number(c.value));
+    const specialInst = document.getElementById('modalSpecialInst').value;
+    await window.feastlyAddToCart({
+      menu_item_id: activeItemId,
+      quantity: qty,
+      customization: selectedCust ? selectedCust.value : null,
+      addon_ids: addonIds,
+      special_instructions: specialInst,
+    });
+    bsModal.hide();
+  });
+})();
+</script>
+{% endblock %}

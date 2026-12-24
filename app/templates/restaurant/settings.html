@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Restaurant Settings — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include 'restaurant/_sidebar.html' %}
+  <div class="flex-grow-1 p-4">
+    <h2 class="fw-bold mb-4">Kitchen Settings</h2>
+    <div class="feastly-card p-4">
+      <p class="text-secondary">Manage your kitchen operating status, hours, and personal credentials.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('restaurant.restaurant_profile') }}" class="btn btn-flame">Edit Restaurant Profile &amp; Hours</a>
+        <a href="{{ url_for('customer.profile') }}" class="btn btn-gold-outline">Update Owner Password / Photo</a>
+        <button type="button" class="btn btn-gold-outline" data-replay-intro><i class="bi bi-fire me-1"></i>Replay Fire Intro</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

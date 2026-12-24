@@ -1,0 +1,24 @@
+<aside class="dashboard-sidebar">
+  <div class="mb-4 px-2">
+    <div class="small text-warning fw-semibold text-uppercase">Platform Control</div>
+    <div class="fw-bold text-white">Administrator</div>
+  </div>
+  <nav class="nav flex-column">
+    <a class="dashboard-nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-speedometer2"></i>Overview</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'admin.customers' %}active{% endif %}" href="{{ url_for('admin.customers') }}"><i class="bi bi-people"></i>Customers</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'admin.restaurants' %}active{% endif %}" href="{{ url_for('admin.restaurants') }}"><i class="bi bi-shop"></i>Restaurants</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'admin.owners' %}active{% endif %}" href="{{ url_for('admin.owners') }}"><i class="bi bi-person-badge"></i>Restaurant Owners</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'admin.delivery_partners' %}active{% endif %}" href="{{ url_for('admin.delivery_partners') }}"><i class="bi bi-bicycle"></i>Delivery Partners</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'admin.menu_items' %}active{% endif %}" href="{{ url_for('admin.menu_items') }}"><i class="bi bi-journal-richtext"></i>Menu Items</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'admin.orders' %}active{% endif %}" href="{{ url_for('admin.orders') }}"><i class="bi bi-receipt"></i>Orders</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'admin.payments' %}active{% endif %}" href="{{ url_for('admin.payments') }}"><i class="bi bi-credit-card"></i>Payments</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'admin.coupons' %}active{% endif %}" href="{{ url_for('admin.coupons') }}"><i class="bi bi-ticket-perforated"></i>Coupons</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'admin.reviews' %}active{% endif %}" href="{{ url_for('admin.reviews') }}"><i class="bi bi-star"></i>Reviews</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'admin.reports' %}active{% endif %}" href="{{ url_for('admin.reports') }}"><i class="bi bi-file-earmark-spreadsheet"></i>Reports &amp; Logs</a>
+    <a class="dashboard-nav-link {% if request.endpoint == 'admin.settings' %}active{% endif %}" href="{{ url_for('admin.settings') }}"><i class="bi bi-gear"></i>Settings</a>
+    <form method="post" action="{{ url_for('auth.logout') }}" class="mt-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="dashboard-nav-link w-100 border-0 bg-transparent text-danger"><i class="bi bi-box-arrow-right"></i>Logout</button>
+    </form>
+  </nav>
+</aside>

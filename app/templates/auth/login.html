@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Sign In — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="feastly-card p-4 p-md-5">
+        <div class="text-center mb-4">
+          <span class="navbar-brand-emblem mb-2">
+            <img src="{{ url_for('static', filename='icons/feastly-mark.svg') }}" alt="FEASTLY" width="54" height="54">
+          </span>
+          <h2 class="fw-bold mb-1">Welcome Back</h2>
+          <p class="small text-secondary mb-0">Sign in to order, track deliveries, or manage your kitchen.</p>
+        </div>
+
+        <form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            <label class="form-label small text-secondary">{{ form.identifier.label.text }}</label>
+            {{ form.identifier(class="form-control", placeholder="Email or username") }}
+            {% for err in form.identifier.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between">
+              <label class="form-label small text-secondary">{{ form.password.label.text }}</label>
+              <a href="{{ url_for('auth.forgot_password') }}" class="small text-warning">Forgot password?</a>
+            </div>
+            {{ form.password(class="form-control", placeholder="••••••••") }}
+            {% for err in form.password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="form-check mb-4">
+            {{ form.remember_me(class="form-check-input") }}
+            <label class="form-check-label small text-secondary" for="{{ form.remember_me.id }}">Remember me for 14 days</label>
+          </div>
+          <button type="submit" class="btn btn-flame w-100 py-2">Sign In</button>
+        </form>
+
+        <div class="text-center mt-4 pt-3 border-top border-secondary border-opacity-25 small text-secondary">
+          New to FEASTLY? <a href="{{ url_for('auth.register') }}" class="text-warning fw-semibold">Create an account</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

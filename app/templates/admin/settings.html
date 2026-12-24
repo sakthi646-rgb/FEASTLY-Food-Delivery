@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Admin Settings — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include 'admin/_sidebar.html' %}
+  <div class="flex-grow-1 p-4">
+    <span class="fire-eyebrow">System</span>
+    <h2 class="fw-bold mb-4">Platform Configuration</h2>
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="feastly-card p-4 h-100">
+          <h5 class="fw-bold mb-3">Environment &amp; Financial Settings</h5>
+          <ul class="list-unstyled mb-0 d-grid gap-2 small">
+            <li><strong class="text-white">Application:</strong> FEASTLY &mdash; Cravings Delivered.</li>
+            <li><strong class="text-white">Timezone:</strong> {{ config['APP_TIMEZONE'] }}</li>
+            <li><strong class="text-white">GST / Tax Rate:</strong> {{ (config['TAX_RATE'] * 100)|round(1) }}%</li>
+            <li><strong class="text-white">Platform Fee:</strong> ₹{{ config['PLATFORM_FEE'] }}</li>
+            <li><strong class="text-white">Razorpay Configured:</strong> {{ 'Yes (Test/Live Keys Present)' if config['RAZORPAY_KEY_ID'] else 'No (COD Active)' }}</li>
+            <li><strong class="text-white">SMTP Email Configured:</strong> {{ 'Yes' if config['MAIL_SERVER'] else 'No' }}</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="feastly-card p-4 h-100 d-flex flex-column justify-content-between">
+          <div>
+            <h5 class="fw-bold mb-2">Cinematic Experience</h5>
+            <p class="small text-secondary mb-3">Preview the 6-second WebGL fire intro animation anytime without clearing session storage manually.</p>
+          </div>
+          <button type="button" class="btn btn-flame w-100" data-replay-intro>
+            <i class="bi bi-fire me-2"></i>Replay Fire Intro
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+<div class="feastly-card h-100 d-flex flex-column gsap-reveal">
+  <div class="card-img-box">
+    <a href="{{ url_for('customer.restaurant_menu', slug=item.restaurant.slug) }}">
+      <img
+        src="{{ item.image_url or url_for('static', filename='icons/feastly-mark.svg') }}"
+        alt="{{ item.name }}"
+        class="dish-img"
+        loading="lazy"
+      >
+    </a>
+    {% if item.has_discount %}
+      <span class="offer-ribbon">{{ item.discount_percent }}% OFF</span>
+    {% elif item.is_bestseller %}
+      <span class="offer-ribbon">BESTSELLER</span>
+    {% endif %}
+  </div>
+  <div class="p-3 d-flex flex-column flex-grow-1">
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="{{ 'veg-dot' if item.is_veg else 'nonveg-dot' }}"></span>
+      <a href="{{ url_for('customer.restaurant_menu', slug=item.restaurant.slug) }}" class="fw-semibold text-white text-truncate">{{ item.name }}</a>
+    </div>
+    <div class="small text-secondary text-truncate mb-2">{{ item.restaurant.name }}</div>
+    <div class="mt-auto d-flex justify-content-between align-items-center">
+      <div>
+        <span class="fw-bold text-warning">₹{{ '%.0f'|format(item.effective_price) }}</span>
+        {% if item.has_discount %}
+          <span class="small text-secondary text-decoration-line-through ms-1">₹{{ '%.0f'|format(item.price) }}</span>
+        {% endif %}
+      </div>
+      {% if item.is_available %}
+        <button type="button" class="btn btn-flame btn-sm px-3 py-1 btn-quick-add" data-item-id="{{ item.id }}">
+          <i class="bi bi-plus-lg"></i> Add
+        </button>
+      {% else %}
+        <span class="badge bg-secondary">Unavailable</span>
+      {% endif %}
+    </div>
+  </div>
+</div>

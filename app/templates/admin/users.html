@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }} — Admin — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include 'admin/_sidebar.html' %}
+  <div class="flex-grow-1 p-4">
+    <h2 class="fw-bold mb-4">{{ page_title }} ({{ users|length }})</h2>
+    <div class="feastly-card p-4">
+      <div class="table-responsive">
+        <table class="table table-dark-feastly align-middle">
+          <thead><tr><th>Name</th><th>Username / Email</th><th>Phone</th><th>Approval</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td class="fw-semibold">{{ u.full_name }}</td>
+              <td><div>{{ u.username }}</div><small class="text-secondary">{{ u.email }}</small></td>
+              <td>{{ u.phone or '-' }}</td>
+              <td>
+                <span class="badge {{ 'bg-success' if u.is_approved else 'bg-warning text-dark' }}">{{ 'Approved' if u.is_approved else 'Pending' }}</span>
+              </td>
+              <td>
+                <span class="badge {{ 'bg-success' if u.is_active else 'bg-danger' }}">{{ 'Active' if u.is_active else 'Inactive' }}</span>
+              </td>
+              <td class="d-flex gap-2">
+                {% if not u.is_approved %}
+                <form method="post" action="{{ url_for('admin.approve_user', user_id=u.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                </form>
+                {% endif %}
+                <form method="post" action="{{ url_for('admin.toggle_user_active', user_id=u.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-secondary btn-sm text-white">{{ 'Deactivate' if u.is_active else 'Activate' }}</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-secondary text-center py-4">No users found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

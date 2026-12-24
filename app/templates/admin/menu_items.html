@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Menu Items — Admin — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include 'admin/_sidebar.html' %}
+  <div class="flex-grow-1 p-4">
+    <h2 class="fw-bold mb-4">Platform Menu Items ({{ items|length }})</h2>
+    <div class="feastly-card p-4">
+      <div class="table-responsive">
+        <table class="table table-dark-feastly align-middle">
+          <thead><tr><th>Dish</th><th>Restaurant</th><th>Price</th><th>Orders</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for item in items %}
+            <tr>
+              <td><span class="{{ 'veg-dot' if item.is_veg else 'nonveg-dot' }} me-2"></span>{{ item.name }}</td>
+              <td class="small text-secondary">{{ item.restaurant.name }}</td>
+              <td>₹{{ '%.2f'|format(item.effective_price) }}</td>
+              <td>{{ item.order_count }}</td>
+              <td><span class="badge {{ 'bg-success' if item.is_available else 'bg-secondary' }}">{{ 'Available' if item.is_available else 'Disabled' }}</span></td>
+              <td>
+                <form method="post" action="{{ url_for('admin.toggle_menu_item', item_id=item.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-secondary btn-sm text-white">Toggle</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

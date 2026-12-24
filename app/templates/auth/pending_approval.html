@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Pending Approval — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7">
+      <div class="feastly-card p-5 text-center">
+        <i class="bi bi-hourglass-split fs-1 text-warning mb-3 d-block"></i>
+        <h2 class="fw-bold mb-2">Partner Account Pending Approval</h2>
+        <p class="text-secondary mb-4">
+          Thank you for registering as a <strong class="text-white">{{ current_user.role|replace('_', ' ')|title }}</strong>.
+          An administrator must review and approve your partner profile before you can access privileged dashboard tools.
+        </p>
+        <a href="{{ url_for('customer.home') }}" class="btn btn-gold-outline">Return to Homepage</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

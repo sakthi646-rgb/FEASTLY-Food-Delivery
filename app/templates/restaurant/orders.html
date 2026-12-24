@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Restaurant Orders — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include 'restaurant/_sidebar.html' %}
+  <div class="flex-grow-1 p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 class="fw-bold mb-0">Order Management</h2>
+      <div class="btn-group">
+        <a href="{{ url_for('restaurant.orders', tab='incoming') }}" class="btn btn-sm {{ 'btn-flame' if tab == 'incoming' else 'btn-outline-secondary text-white' }}">Incoming</a>
+        <a href="{{ url_for('restaurant.orders', tab='active') }}" class="btn btn-sm {{ 'btn-flame' if tab == 'active' else 'btn-outline-secondary text-white' }}">Active</a>
+        <a href="{{ url_for('restaurant.orders', tab='completed') }}" class="btn btn-sm {{ 'btn-flame' if tab == 'completed' else 'btn-outline-secondary text-white' }}">Completed</a>
+        <a href="{{ url_for('restaurant.orders', tab='all') }}" class="btn btn-sm {{ 'btn-flame' if tab == 'all' else 'btn-outline-secondary text-white' }}">All</a>
+      </div>
+    </div>
+
+    <div class="d-grid gap-3">
+      {% for o in orders %}
+      <div class="feastly-card p-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="font-tech fw-bold text-warning">{{ o.order_number }}</span>
+              <span class="badge bg-secondary">{{ o.status }}</span>
+              <span class="small text-secondary">{{ o.payment_method|upper }} ({{ o.payment_status|upper }})</span>
+            </div>
+            <div class="fw-semibold">{{ o.customer.full_name }} &middot; {{ o.delivery_phone }}</div>
+            <div class="small text-secondary mb-2">{{ o.delivery_address_snapshot }}</div>
+            <div class="small">
+              {% for oi in o.items %}
+                <span class="badge bg-dark border border-secondary me-1">{{ oi.quantity }}x {{ oi.item_name_snapshot }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="text-md-end">
+            <div class="fs-5 fw-bold text-warning mb-2">₹{{ '%.2f'|format(o.total_amount) }}</div>
+            <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+              {% if o.status == 'Pending' %}
+                <form method="post" action="{{ url_for('restaurant.update_order_status', order_id=o.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="Confirmed">
+                  <button type="submit" class="btn btn-success btn-sm">Accept Order</button>
+                </form>
+                <form method="post" action="{{ url_for('restaurant.update_order_status', order_id=o.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="Rejected">
+                  <input type="hidden" name="reason" value="Kitchen unavailable">
+                  <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+                </form>
+              {% elif o.status == 'Confirmed' %}
+                <form method="post" action="{{ url_for('restaurant.update_order_status', order_id=o.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="Preparing">
+                  <button type="submit" class="btn btn-flame btn-sm">Start Preparing</button>
+                </form>
+              {% elif o.status == 'Preparing' %}
+                <form method="post" action="{{ url_for('restaurant.update_order_status', order_id=o.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="Ready for Pickup">
+                  <button type="submit" class="btn btn-warning text-dark fw-semibold btn-sm">Mark Ready for Pickup</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="feastly-card p-5 text-center text-secondary">No orders in this tab right now.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

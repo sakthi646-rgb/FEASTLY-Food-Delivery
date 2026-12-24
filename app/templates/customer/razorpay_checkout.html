@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Complete Payment — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="feastly-card p-4 p-md-5 text-center">
+        <i class="bi bi-shield-check fs-1 text-warning mb-3 d-block"></i>
+        <h3 class="fw-bold mb-1">Complete Razorpay Payment</h3>
+        <p class="small text-secondary mb-3">Order {{ order.order_number }} &middot; {{ order.restaurant.name }}</p>
+        <div class="fs-2 fw-bold text-warning mb-4">₹{{ '%.2f'|format(order.total_amount) }}</div>
+
+        <button type="button" id="payNowBtn" class="btn btn-flame btn-lg w-100 mb-3">Pay Now with Razorpay</button>
+        <a href="{{ url_for('customer.order_tracking', order_id=order.id) }}" class="btn btn-outline-secondary btn-sm text-white">Return to Order Tracking</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(function () {
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const orderId = {{ order.id }};
+
+  async function launchRazorpay() {
+    const resp = await fetch(`/payments/razorpay/create-order/${orderId}`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrf, 'Content-Type': 'application/json' },
+    });
+    const data = await resp.json();
+    if (!data.success) {
+      window.showFeastlyToast(data.error || 'Could not initiate payment.', 'danger');
+      return;
+    }
+
+    const options = {
+      key: data.key_id,
+      amount: data.amount,
+      currency: data.currency,
+      name: 'FEASTLY',
+      description: `Order ${data.order_number}`,
+      order_id: data.razorpay_order_id,
+      prefill: {
+        name: data.customer_name,
+        email: data.customer_email,
+        contact: data.customer_phone,
+      },
+      theme: { color: '#FF4500' },
+      handler: async function (response) {
+        const ver = await fetch('/payments/razorpay/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+          body: JSON.stringify({
+            order_id: orderId,
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+          }),
+        });
+        const vData = await ver.json();
+        if (vData.success) {
+          window.location.href = vData.redirect_url;
+        } else {
+          window.showFeastlyToast(vData.error || 'Payment verification failed.', 'danger');
+        }
+      },
+      modal: {
+        ondismiss: async function () {
+          await fetch('/payments/razorpay/failed', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify({ order_id: orderId, reason: 'Checkout dismissed by user.' }),
+          });
+          window.showFeastlyToast('Payment cancelled.', 'warning');
+        },
+      },
+    };
+    const rzp = new Razorpay(options);
+    rzp.open();
+  }
+
+  document.getElementById('payNowBtn')?.addEventListener('click', launchRazorpay);
+})();
+</script>
+{% endblock %}

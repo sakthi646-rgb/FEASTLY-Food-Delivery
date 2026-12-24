@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}My Favorites — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h1 class="fw-bold mb-4"><i class="bi bi-heart-fill text-danger me-2"></i>Saved Favorites</h1>
+
+  <h4 class="fw-bold mb-3">Favorite Restaurants</h4>
+  {% if fav_restaurants %}
+    <div class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-4 mb-5">
+      {% for rest in fav_restaurants %}
+        <div class="col">{% include 'components/_restaurant_card.html' %}</div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="feastly-card p-4 text-secondary mb-5">You haven't favorited any restaurants yet.</div>
+  {% endif %}
+
+  <h4 class="fw-bold mb-3">Favorite Dishes</h4>
+  {% if fav_items %}
+    <div class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-4">
+      {% for item in fav_items %}
+        <div class="col">{% include 'components/_dish_card.html' %}</div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="feastly-card p-4 text-secondary">You haven't favorited any dishes yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

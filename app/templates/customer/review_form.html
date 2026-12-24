@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Rate Order {{ order.order_number }} — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+      <div class="feastly-card p-4 p-md-5">
+        <h3 class="fw-bold mb-1">{{ 'Edit Your Review' if existing else 'Rate Your Order' }}</h3>
+        <p class="small text-secondary mb-4">{{ order.restaurant.name }} &middot; Order {{ order.order_number }}</p>
+
+        <form method="post">
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            <label class="form-label small text-secondary">Restaurant &amp; Food Rating</label>
+            {{ form.restaurant_rating(class="form-select") }}
+          </div>
+          {% if order.delivery_partner_id %}
+          <div class="mb-3">
+            <label class="form-label small text-secondary">Delivery Partner Rating ({{ order.delivery_partner.full_name }})</label>
+            {{ form.delivery_rating(class="form-select") }}
+          </div>
+          {% endif %}
+          <div class="mb-4">
+            <label class="form-label small text-secondary">Written Review</label>
+            {{ form.comment(class="form-control", rows="4", placeholder="Tell us about taste, packaging, and delivery speed...") }}
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-flame flex-grow-1">Save Review</button>
+            <a href="{{ url_for('customer.order_tracking', order_id=order.id) }}" class="btn btn-outline-secondary text-white">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

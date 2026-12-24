@@ -1,0 +1,42 @@
+<div class="feastly-card h-100 d-flex flex-column gsap-reveal">
+  <div class="card-img-box">
+    <a href="{{ url_for('customer.restaurant_menu', slug=rest.slug) }}">
+      <img
+        src="{{ rest.cover_image_url or url_for('static', filename='icons/feastly-mark.svg') }}"
+        alt="{{ rest.name }}"
+        class="restaurant-cover-img"
+        loading="lazy"
+      >
+    </a>
+    {% if rest.delivery_fee == 0 %}
+      <span class="offer-ribbon">FREE DELIVERY</span>
+    {% elif rest.is_featured %}
+      <span class="offer-ribbon">POPULAR</span>
+    {% endif %}
+    {% if not rest.is_open_now %}
+      <div class="status-badge-closed">CLOSED NOW</div>
+    {% endif %}
+    <button
+      type="button"
+      class="fav-heart-btn {% if fav_rest_ids is defined and rest.id in fav_rest_ids %}active{% endif %}"
+      data-restaurant-id="{{ rest.id }}"
+      aria-label="Toggle favorite restaurant"
+    >
+      <i class="bi {% if fav_rest_ids is defined and rest.id in fav_rest_ids %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+    </button>
+  </div>
+  <div class="p-3 d-flex flex-column flex-grow-1">
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+      <a href="{{ url_for('customer.restaurant_menu', slug=rest.slug) }}" class="fw-bold text-white fs-6 text-truncate">{{ rest.name }}</a>
+      <span class="rating-badge"><i class="bi bi-star-fill"></i> {{ '%.1f'|format(rest.average_rating) }}</span>
+    </div>
+    <div class="text-secondary small text-truncate mb-2">{{ rest.cuisine_type }}</div>
+    <div class="mt-auto pt-2 border-top border-secondary border-opacity-25 d-flex justify-content-between align-items-center small text-secondary">
+      <span><i class="bi bi-clock text-warning me-1"></i>{{ rest.estimated_delivery_mins }} mins</span>
+      <span>₹{{ '%.0f'|format(rest.average_cost_for_two) }} for two</span>
+      {% if rest.veg_classification == 'veg' %}
+        <span class="veg-dot" title="Pure Veg"></span>
+      {% endif %}
+    </div>
+  </div>
+</div>

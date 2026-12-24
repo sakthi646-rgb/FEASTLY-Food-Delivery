@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Restaurants — Admin — FEASTLY{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  {% include 'admin/_sidebar.html' %}
+  <div class="flex-grow-1 p-4">
+    <h2 class="fw-bold mb-4">Manage Restaurants ({{ restaurants|length }})</h2>
+
+    <form method="post" enctype="multipart/form-data" class="feastly-card p-4 mb-4">
+      {{ form.hidden_tag() }}
+      <h5 class="fw-bold mb-3">Add New Restaurant</h5>
+      <div class="row g-3">
+        <div class="col-md-4"><label class="form-label small text-secondary">Name</label>{{ form.name(class="form-control form-control-sm") }}</div>
+        <div class="col-md-4"><label class="form-label small text-secondary">Cuisine</label>{{ form.cuisine_type(class="form-control form-control-sm") }}</div>
+        <div class="col-md-4">
+          <label class="form-label small text-secondary">Owner Account</label>
+          <select name="owner_id" class="form-select form-select-sm">
+            {% for ow in owners %}<option value="{{ ow.id }}">{{ ow.full_name }} ({{ ow.username }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4"><label class="form-label small text-secondary">Address</label>{{ form.address(class="form-control form-control-sm") }}</div>
+        <div class="col-md-2"><label class="form-label small text-secondary">City</label>{{ form.city(class="form-control form-control-sm", value="Chennai") }}</div>
+        <div class="col-md-2"><label class="form-label small text-secondary">State</label>{{ form.state(class="form-control form-control-sm", value="Tamil Nadu") }}</div>
+        <div class="col-md-2"><label class="form-label small text-secondary">PIN</label>{{ form.postal_code(class="form-control form-control-sm", value="600001") }}</div>
+        <div class="col-md-2"><label class="form-label small text-secondary">Phone</label>{{ form.phone(class="form-control form-control-sm") }}</div>
+        <div class="col-md-3"><label class="form-label small text-secondary">Email</label>{{ form.email(class="form-control form-control-sm") }}</div>
+        <div class="col-md-2"><label class="form-label small text-secondary">Opens</label>{{ form.opening_time(class="form-control form-control-sm") }}</div>
+        <div class="col-md-2"><label class="form-label small text-secondary">Closes</label>{{ form.closing_time(class="form-control form-control-sm") }}</div>
+        <div class="col-md-2"><label class="form-label small text-secondary">Fee (₹)</label>{{ form.delivery_fee(class="form-control form-control-sm") }}</div>
+        <div class="col-md-1"><label class="form-label small text-secondary">Mins</label>{{ form.estimated_delivery_mins(class="form-control form-control-sm") }}</div>
+        <div class="col-md-2"><label class="form-label small text-secondary">Min Order</label>{{ form.minimum_order_amount(class="form-control form-control-sm") }}</div>
+        <div class="col-md-2"><label class="form-label small text-secondary">Cost for 2</label>{{ form.average_cost_for_two(class="form-control form-control-sm") }}</div>
+        <div class="col-md-2"><label class="form-label small text-secondary">Veg Class</label>{{ form.veg_classification(class="form-select form-select-sm") }}</div>
+        <div class="col-md-4"><label class="form-label small text-secondary">Cover Image</label>{{ form.cover_image(class="form-control form-control-sm") }}</div>
+      </div>
+      <button type="submit" class="btn btn-flame btn-sm mt-3 px-4">Add Restaurant</button>
+    </form>
+
+    <div class="feastly-card p-4">
+      <div class="table-responsive">
+        <table class="table table-dark-feastly align-middle">
+          <thead><tr><th>Restaurant</th><th>Owner</th><th>Rating</th><th>Hours</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for r in restaurants %}
+            <tr>
+              <td><div class="fw-bold">{{ r.name }}</div><small class="text-secondary">{{ r.cuisine_type }}</small></td>
+              <td>{{ r.owner.full_name }}</td>
+              <td>{{ '%.1f'|format(r.average_rating) }} ({{ r.review_count }})</td>
+              <td class="small">{{ r.operating_hours_label }}</td>
+              <td><span class="badge {{ 'bg-success' if r.is_active else 'bg-danger' }}">{{ 'Active' if r.is_active else 'Inactive' }}</span></td>
+              <td>
+                <form method="post" action="{{ url_for('admin.toggle_restaurant', rest_id=r.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-secondary btn-sm text-white">{{ 'Deactivate' if r.is_active else 'Activate' }}</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
