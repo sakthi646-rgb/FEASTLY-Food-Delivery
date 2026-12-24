@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" fill="none">
+  <defs>
+    <radialGradient id="coreGlow" cx="50%" cy="68%" r="52%">
+      <stop offset="0%" stop-color="#FFF4DF" stop-opacity="0.45"/>
+      <stop offset="28%" stop-color="#FFB000" stop-opacity="0.34"/>
+      <stop offset="56%" stop-color="#FF4500" stop-opacity="0.24"/>
+      <stop offset="80%" stop-color="#D91800" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#050505" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="crimsonHalo" cx="50%" cy="76%" r="58%">
+      <stop offset="0%" stop-color="#500A00" stop-opacity="0.6"/>
+      <stop offset="65%" stop-color="#500A00" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#050505" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="300" cy="275" rx="285" ry="125" fill="url(#crimsonHalo)"/>
+  <ellipse cx="300" cy="245" rx="220" ry="145" fill="url(#coreGlow)"/>
+</svg>
